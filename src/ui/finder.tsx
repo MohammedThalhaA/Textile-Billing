@@ -111,7 +111,7 @@ export function ItemFinder({ onPick, hint = "Scan the tag, or type: oxford sky 4
           {state === "none" ? <p className="soft" style={{ padding: "0.75rem 1rem" }}>Nothing fits. Try fewer letters.{none ? <> {none}</> : null}</p> : null}
           {list.map((x, i) => (
             <div key={x.id} role="option" aria-selected={i === at} ref={i === at ? (el) => { el?.scrollIntoView({ block: "nearest" }); } : undefined} onMouseDown={(e) => { e.preventDefault(); take(x); }}>
-              <span className="named"><Pic photo={x.photoId} art={x.art} /><span><strong>{titleOf(x)}{x.size ? `, ${x.size}` : ""}</strong><small>{[x.code, x.stock > 0 ? `${x.stock} left` : "out of stock"].join(", ")}</small></span></span>
+              <span className="named"><Pic photo={x.photoId} art={x.art} /><span><strong>{titleOf(x)}{x.size ? `, ${x.size}` : ""}</strong><small>{[x.code, x.stock > 0 ? `${x.stock} left` : "out of stock", ...(x.old ? ["old price"] : [])].join(", ")}</small></span></span>
               <span className="num">{rs(showCost ? x.cost : x.price)}</span>
             </div>
           ))}

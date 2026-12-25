@@ -20,7 +20,7 @@ import { DoneBox, type JustSold } from "../../pos/done";
 import { HoldForm, PinForm } from "../../pos/windows";
 import { putQuote } from "../actions";
 
-type Size = { id: number; size: string; qty: string; price: number; stock: number; min: number };
+type Size = { id: number; size: string; qty: string; price: number; stock: number; min: number; /** What is left of a former price */ old?: boolean };
 type Row = { key: string; productId: number; name: string; code: string; colour: string; art: string; photoId: number | null; sizes: Size[]; price: string; off: string };
 type Draft = { key: string; buyer: Buyer | null; rows: Row[]; transport: string; lr: string; due: string; charges: string; off: string; note: string; paid: string; mode: string; ref: string; advance: boolean; quoteId: number | null; seller?: string };
 type Held = { id: number; label: string; pieces: number; total: number; at: Date; who: string };
@@ -34,7 +34,7 @@ const gross = (r: Row) => r.sizes.reduce((a, s) => a + n(s.qty) * rate(r, s), 0)
 /** "5%" or "200" */
 const offIn = (text: string): Off | null => { const m = /^([\d.]+)\s*%$/.exec(text.trim()); return m ? { kind: "percent", value: Math.min(10000, Math.round(Number(m[1]) * 100)) } : p(text) ? { kind: "rupees", value: p(text) } : null; };
 const sets = ["1-2-2-1", "1-1-1-1", "2-3-3-2"];
-const sizeOf = (i: Item, qty = 0): Size => ({ id: i.id, size: i.size, qty: qty ? String(qty) : "", price: i.wholesale || i.price, stock: i.stock, min: i.wholesaleMin });
+const sizeOf = (i: Item, qty = 0): Size => ({ id: i.id, size: i.size, qty: qty ? String(qty) : "", price: i.wholesale || i.price, stock: i.stock, min: i.wholesaleMin, old: i.old });
 const keyOf = (i: Item) => `${i.productId}|${i.colour}`;
 const rowOf = (items: Item[], x: Item): Row => ({ key: keyOf(x), productId: x.productId, name: x.name, code: x.code, colour: x.colour, art: x.art, photoId: x.photoId, sizes: items.filter((i) => keyOf(i) === keyOf(x)).map((i) => sizeOf(i)), price: "", off: "" });
 const own = (r: Row) => { const l = [...new Set(r.sizes.map((s) => s.price))].sort((a, b) => a - b); return l.length > 1 ? `${plain(l[0])} to ${plain(l[l.length - 1])}` : plain(l[0] ?? 0); };
@@ -74,7 +74,8 @@ export function WholesaleForm({ place, start, held, today, month, fortnight, bos
     const by = text.split(/[^\d]+/).filter(Boolean).map(Number), row = d.rows.find((r) => r.key === active) ?? d.rows[d.rows.length - 1];
     if (!row || !by.length) { toast("Add an item first."); return; }
     setActive(row.key);
-    change(row.key, (r) => ({ sizes: r.sizes.map((s, i) => ({ ...s, qty: String(n(s.qty) + (by[i] ?? 0) || "") })) }));
+    let i = 0;
+    change(row.key, (r) => { i = 0; return { sizes: r.sizes.map((s) => (s.old ? s : { ...s, qty: String(n(s.qty) + (by[i++] ?? 0) || "") })) }; });
   };
   /** Stock and prices as they are now, for a form that was left open */
   const fresh = async (rows: Row[]) => {
@@ -174,8 +175,8 @@ export function WholesaleForm({ place, start, held, today, month, fortnight, bos
                     const off = offIn(r.off), sum = gross(r) - (off?.kind === "percent" ? r.sizes.reduce((a, s) => a + Math.round((n(s.qty) * rate(r, s) * off.value) / 10000), 0) : Math.min(gross(r), off?.value ?? 0));
                     return (
                       <tr key={r.key} aria-selected={r.key === active || undefined}>
-                        <td data-name="Item" data-title=""><div className="named"><Pic photo={r.photoId} art={r.art} /><span><strong>{titleOf(r)}</strong><small className={short || few ? "minus" : undefined}>{short ? `${short.stock > 0 ? `Only ${short.stock}` : "None"} left${short.size ? ` in ${short.size}` : ""}` : few ? `Wholesale from ${min} pieces` : r.code}</small></span></div></td>
-                        <td data-name="Pieces of each size"><div className="set with-stock">{r.sizes.map((s) => <label key={s.id} data-short={(!set.rules.sellZero && n(s.qty) > s.stock) || undefined}><small>{s.size || "One"}</small><input data-size={s.id} inputMode="numeric" aria-label={`${titleOf(r)} ${s.size}`} value={s.qty} placeholder="0" onFocus={(e) => { setActive(r.key); e.target.select(); }} onChange={(e) => { const v = e.target.value.replace(/\D/g, "").slice(0, 5); change(r.key, (o) => ({ sizes: o.sizes.map((x) => (x.id === s.id ? { ...x, qty: v } : x)) })); }} /><i title="In stock">{s.stock}</i></label>)}</div></td>
+                        <td data-name="Item" data-title=""><div className="named"><Pic photo={r.photoId} art={r.art} /><span><strong>{titleOf(r)}</strong><small className={short || few ? "minus" : undefined}>{short ? `${short.stock > 0 ? `Only ${short.stock}` : "None"} left${short.size ? ` in ${short.size}${short.old ? " at the old price" : ""}` : ""}` : few ? `Wholesale from ${min} pieces` : r.code}</small></span></div></td>
+                        <td data-name="Pieces of each size"><div className="set with-stock">{r.sizes.map((s) => <label key={s.id} data-short={(!set.rules.sellZero && n(s.qty) > s.stock) || undefined}><small>{s.size || "One"}{s.old ? " old" : ""}</small><input data-size={s.id} inputMode="numeric" aria-label={`${titleOf(r)} ${s.size}`} value={s.qty} placeholder="0" onFocus={(e) => { setActive(r.key); e.target.select(); }} onChange={(e) => { const v = e.target.value.replace(/\D/g, "").slice(0, 5); change(r.key, (o) => ({ sizes: o.sizes.map((x) => (x.id === s.id ? { ...x, qty: v } : x)) })); }} /><i title="In stock">{s.stock}</i></label>)}</div></td>
                         <td className="num" data-name="Quantity"><strong>{all}</strong></td>
                         <td className="num" data-name="Wholesale">{cell(r, "price", "Wholesale price", own(r).length > 7 ? 8.5 : 5.25, own(r))}{old && old.rate !== now ? <button type="button" className="link old-price" title={`${showDay(old.day)}. Click to use it.`} onClick={() => change(r.key, () => ({ price: plain(old.rate) }))}>last {rs(old.rate)}</button> : null}</td>
                         <td className="num" data-name="Discount">{cell(r, "off", "Discount", 4.5, "5%")}</td>

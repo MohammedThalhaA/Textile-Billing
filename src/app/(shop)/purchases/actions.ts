@@ -1,10 +1,11 @@
 "use server";
 
-import { and, eq, sql } from "drizzle-orm";
+import { and, asc, eq, sql } from "drizzle-orm";
 import { t } from "@/db";
 import { day, oneOf, paise, read, text, whole, yes, z } from "@/lib/fields";
 import { many } from "@/lib/format";
 import { cleanSize, guessMap, toLines } from "@/lib/importing";
+import { wayOf } from "@/lib/prices";
 import { cleanBill, findArticle, findSupplier, type Match, type ReadBill, type ReadLine } from "@/lib/reading";
 import { payModes } from "@/lib/rules";
 import { Stop, type Done } from "@/lib/stop";
@@ -20,7 +21,7 @@ import { readSheet } from "@/server/sheet";
 const line = z.object({ variantId: whole("Item", { min: 1 }), billed: whole("Billed"), received: whole("Received"), rate: paise("Buying price"), off: paise("Discount"), price: paise("Selling price") });
 const purchase = z.object({
   supplierId: whole("Supplier", { need: true }), invoice: text("Their bill number", { need: true, max: 40 }), invoiceDay: day("Bill date"), day: day("Purchase date"), off: paise("Discount"), other: paise("Transport"), note: text("Note", { max: 300 }),
-  paid: paise("Paid now"), mode: oneOf(payModes, "how it is paid"), ref: text("Reference", { max: 60 }), drawer: yes, tags: yes,
+  paid: paise("Paid now"), mode: oneOf(payModes, "how it is paid"), ref: text("Reference", { max: 60 }), drawer: yes, tags: yes, prices: text("Prices", { max: 10 }),
   lines: z.string().transform((s, c) => { try { return JSON.parse(s); } catch { c.addIssue({ code: "custom", message: "The items could not be read. Please try again." }); return []; } }).pipe(z.array(line).max(2000)),
 });
 export async function putPurchase(form: FormData) {
@@ -28,8 +29,8 @@ export async function putPurchase(form: FormData) {
     await once(tx, form);
     const x = read(purchase, form);
     const fileId = await keepFile(tx, who, form.get("file"), { pdf: true });
-    const p = await createPurchase(tx, who, { ...x, fileId });
-    return { say: `${p.code} is saved, ${many(p.pieces, "piece")} are in.`, go: x.tags && set.modules.tags ? `/products/tags?purchase=${p.id}` : `/purchases?id=${p.id}` };
+    const p = await createPurchase(tx, who, { ...x, prices: wayOf(x.prices), fileId });
+    return { say: `${p.code} is saved, ${many(p.pieces, "piece")} are in.${p.fresh ? ` ${many(p.fresh, "size")} got a new barcode for the new price.` : ""}`, go: x.tags && set.modules.tags ? `/products/tags?purchase=${p.id}` : `/purchases?id=${p.id}` };
   });
 }
 export async function dropPurchase(id: number) {
@@ -76,7 +77,7 @@ export async function readItems(form: FormData) {
     const all = toLines({ heads, raw: rows, first, map: guessMap(heads, rows), edits: {}, options: { sizes: "ok" } }).filter((l) => l.qty > 0);
     if (!all.length) throw new Stop("No item with pieces was found in this file. It needs the columns Article or Barcode, Size, Pieces and Cost.");
     const have = await tx.select({ id: t.variants.id, productId: t.variants.productId, barcode: t.variants.barcode, sku: sql<string>`lower(${t.variants.sku})`, size: sql<string>`lower(${t.variants.size})`, colour: sql<string>`lower(${t.variants.colour})`, code: sql<string>`lower(${t.products.code})`, name: sql<string>`lower(${t.products.name})` })
-      .from(t.variants).innerJoin(t.products, eq(t.products.id, t.variants.productId)).where(and(eq(t.variants.branchId, who.branchId), eq(t.variants.active, true)));
+      .from(t.variants).innerJoin(t.products, eq(t.products.id, t.variants.productId)).where(and(eq(t.variants.branchId, who.branchId), eq(t.variants.active, true))).orderBy(asc(t.variants.old), asc(t.variants.id));
     const found = new Map<number, { qty: number; cost: number; price: number }>(), lost: Read["lost"] = [];
     for (const l of all) {
       const low = (s: string) => s.toLowerCase();

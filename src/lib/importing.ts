@@ -3,7 +3,7 @@ import { toPaise } from "./format";
 /* Reading the product list of any shop: guessing what each column holds, cleaning it, and saying what is wrong. No database here. */
 export const targets = {
   name: "Product name", code: "Article number", category: "Category", sub: "Subcategory", brand: "Brand", colour: "Colour", size: "Size", fit: "Fit", fabric: "Fabric", pattern: "Pattern",
-  qty: "Pieces", cost: "Buying price", price: "Selling price", mrp: "MRP", wholesale: "Wholesale price", offer: "Offer in %", barcode: "Barcode", reorder: "Tell me below", unit: "Unit", description: "Description", skip: "Leave out",
+  qty: "Pieces", cost: "Buying price", price: "Selling price", mrp: "MRP", wholesale: "Wholesale price", offer: "Offer in %", barcode: "Barcode", reorder: "Tell me below", unit: "Unit", supplier: "Supplier", description: "Description", skip: "Leave out",
 } as const;
 export type Target = keyof typeof targets;
 export const targetName = (t: string) => (t.startsWith("size:") ? `Pieces of size ${t.slice(5)}` : targets[t as Target] ?? "Leave out");
@@ -11,6 +11,7 @@ export const targetName = (t: string) => (t.startsWith("size:") ? `Pieces of siz
 // The first pattern that fits wins, so the special ones stand before the general ones
 const guesses: [Target, RegExp][] = [
   ["barcode", /bar ?code|\bean\b|\bupc\b|scan code/], ["mrp", /\bm\.?r\.?p\b|max.*price|printed price/], ["wholesale", /whole ?sale|\bws\b|dealer/], ["cost", /cost|purchase|pur\b|pur\.|buy|landing|\bcp\b|supplier price/],
+  ["supplier", /^(?!.*(code|\bno\b|bill|invoice|phone|mobile|price|rate)).*(supplier|vendor|\bparty\b)/],
   ["price", /sell|sale ?(price|rate)|retail|\bsp\b|\brate\b|\bprice\b|our price/], ["offer", /offer|disc/], ["reorder", /re-?order|min.*(stock|qty)|low stock|tell/], ["qty", /qty|quantity|stock|pieces|\bpcs\b|closing|opening|balance|on hand|\bnos\b/],
   ["sub", /sub ?-?cat|sub ?-?group|sub ?type/], ["category", /categ|group|department|section|item type|^type$/], ["code", /art(icle)?\b|style|design|model|item (code|no)|product (code|no)|\bcode\b|\bsku\b|d\.? ?no/], ["brand", /brand|make\b|company|manufact/],
   ["colour", /colou?r|shade/], ["size", /size/], ["fit", /\bfit\b/], ["fabric", /fabric|material|cloth\b/], ["pattern", /pattern|print\b/], ["unit", /unit|uom/], ["name", /name|item|product|particular|title/], ["description", /descr|detail/],
@@ -65,9 +66,12 @@ const pieces = (s: string) => { const t = s.replace(/,/g, "").replace(/ ?(pcs|no
 const fits: Record<string, string> = { slm: "Slim", slim: "Slim", "slim fit": "Slim", reg: "Regular", regular: "Regular", "regular fit": "Regular", relax: "Relaxed", rlx: "Relaxed", skn: "Skinny", str: "Straight" };
 export const tidy = (s: string) => (s && (s === s.toUpperCase() || s === s.toLowerCase()) && /[a-z]/i.test(s) ? s.toLowerCase().replace(/(^|[\s/(-])(\p{L})/gu, (m) => m.toUpperCase()) : s);
 
-export type Options = { missing?: string; stock?: string; prices?: string; sizes?: string; category?: string; skipBad?: string };
+export type Options = { missing?: string; stock?: string; prices?: string; sizes?: string; category?: string; skipBad?: string; supplier?: string };
+export const askSupplier = "Which supplier are these products from?";
+/** The supplier for all rows that name none: the number of one that is here, or "new:" and a name */
+export const supplierChosen = (choice = "") => /^(\d+|new:\s*\S.*)$/.test(choice);
 export type Line = {
-  key: string; row: number; name: string; code: string; category: string; sub: string; brand: string; colour: string; size: string; fit: string; fabric: string; pattern: string; unit: string; description: string; barcode: string;
+  key: string; row: number; name: string; code: string; category: string; sub: string; brand: string; colour: string; size: string; fit: string; fabric: string; pattern: string; unit: string; supplier: string; description: string; barcode: string;
   qty: number; cost: number; price: number; mrp: number; wholesale: number; offer: number; reorder: number; bad: { field: string; word: string } | null; note: string;
 };
 /** Makes one line for each article, colour and size */
@@ -85,7 +89,7 @@ export function toLines(x: { heads: string[]; raw: string[][]; first: number; ma
     // In many lists the article is written only in its first row
     const own = !!(get("name") || get("code"));
     const carry = (k: string) => { const v = get(k); if (own) { last[k] = v; return v; } return v || last[k] || ""; };
-    const base = Object.fromEntries(["name", "code", "category", "sub", "brand", "fit", "fabric", "pattern", "unit", "description", "cost", "price", "mrp", "wholesale", "offer"].map((k) => [k, carry(k)]));
+    const base = Object.fromEntries(["name", "code", "category", "sub", "brand", "fit", "fabric", "pattern", "unit", "supplier", "description", "cost", "price", "mrp", "wholesale", "offer"].map((k) => [k, carry(k)]));
     const colour = get("colour") || (own ? "" : last.colour ?? "");
     last.colour = colour;
     if (!own && !get("size") && !get("barcode") && !wide.some(([, c]) => r[c]) && !get("colour")) return;
@@ -105,7 +109,7 @@ export function toLines(x: { heads: string[]; raw: string[][]; first: number; ma
       const name = e("name", base.name) || base.description || [base.brand, base.code].filter(Boolean).join(" ");
       const line: Line = {
         key, row: x.first + i, name: tidy(name).slice(0, 120), code: base.code.slice(0, 30), category: tidy(e("category", base.category)).slice(0, 60), sub: tidy(base.sub).slice(0, 60), brand: base.brand.slice(0, 60), colour: tidy(e("colour", colour)).slice(0, 40), size: size.size.slice(0, 20),
-        fit: fits[base.fit.toLowerCase()] ?? base.fit.slice(0, 60), fabric: base.fabric.slice(0, 60), pattern: base.pattern.slice(0, 60), unit: /^(set|pair|box|pack)/i.exec(base.unit)?.[1].toLowerCase() ?? "pcs", description: (col.name === undefined ? "" : base.description).slice(0, 500),
+        fit: fits[base.fit.toLowerCase()] ?? base.fit.slice(0, 60), fabric: base.fabric.slice(0, 60), pattern: base.pattern.slice(0, 60), unit: /^(set|pair|box|pack)/i.exec(base.unit)?.[1].toLowerCase() ?? "pcs", supplier: base.supplier.trim().slice(0, 80), description: (col.name === undefined ? "" : base.description).slice(0, 500),
         // The barcode of a row with many sizes cannot belong to all of them
         barcode: wide.length > 1 ? "" : e("barcode", get("barcode")).replace(/\s/g, "").slice(0, 40), qty: qty ?? 0, cost: cost ?? 0, price: price ?? 0, mrp: Math.max(mrp ?? 0, price ?? 0), wholesale: whole ?? 0,
         offer: Math.min(10000, Math.round((Number(base.offer.replace("%", "")) || 0) * 100)), reorder: pieces(get("reorder")) ?? 0, bad: null, note: "",
@@ -129,7 +133,7 @@ export function toLines(x: { heads: string[]; raw: string[][]; first: number; ma
     if (!l.barcode) continue;
     const was = seen.get(l.barcode);
     if (!was) seen.set(l.barcode, l);
-    else if (sameThing(was, l)) l.note = "Twice in the file, the pieces are added";
+    else if (sameThing(was, l)) l.note = was.price === l.price && was.cost === l.cost ? "Twice in the file, the pieces are added" : "Twice in the file, at two prices";
     else l.bad ??= { field: "barcode", word: `Barcode is also in row ${was.row}` };
   }
   return out;

@@ -10,5 +10,5 @@ export async function GET(req: Request) {
   const found = ids.length ? { exact: false, items: await itemsOf(await db(), who.branchId, { ids }) } : productId ? { exact: false, items: await itemsOf(await db(), who.branchId, { productId }) } : await findItems(await db(), who.branchId, (q.get("q") ?? "").slice(0, 100));
   // What a piece cost is not sent to people who may not see it
   const hide = who.role === "cashier" && !set.rules.cashierProfit;
-  return Response.json({ ...found, items: hide ? found.items.map((x) => ({ ...x, cost: 0 })) : found.items }, { headers: { "cache-control": "no-store" } });
+  return Response.json({ ...found, items: hide ? found.items.map((x) => ({ ...x, cost: 0, rate: 0 })) : found.items }, { headers: { "cache-control": "no-store" } });
 }

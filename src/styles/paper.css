@@ -178,9 +178,11 @@
 .pp-low b { -webkit-line-clamp: 1; }
 .pp-low .pp-big { font-size: 2.2em; }
 .pp-low img { max-height: 7mm; margin: 0.4mm 0 0.2mm; }
-.tag-roll .pp-tag { break-after: page; }
-.tag-sheet { display: flex; flex-wrap: wrap; gap: 1mm; }
-.tag-sheet .pp-tag { outline: 0.1mm dashed #aaa; }
+.tag-roll .pp-tag + .pp-tag { break-before: page; }
+/* A4: the margin lies in the page itself, so it is there whatever the print window says */
+.tag-page { display: grid; grid-template-columns: repeat(var(--n), max-content); align-content: start; justify-content: center; box-sizing: border-box; width: 210mm; height: 296mm; padding: 5mm; background: #fff; }
+.tag-page + .tag-page { break-before: page; }
+.tag-page .pp-tag { outline: 0.1mm solid #bbb; }
 .tag-show { padding: 1.5rem; border-radius: 2rem; background: var(--color-mist); }
 .tag-show > div:last-child { display: flex; flex-wrap: wrap; gap: 1rem; }
 .tag-show .pp-tag { border-radius: 2.5mm; box-shadow: 0 1.25rem 2rem -1.5rem #0d0f1659; }

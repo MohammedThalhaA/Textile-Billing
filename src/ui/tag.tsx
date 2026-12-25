@@ -4,6 +4,11 @@ export type TagLook = { size: string; shop: boolean; code: boolean; mrp: boolean
 export const tagSizes: Record<string, { name: string; w: number; h: number; hole?: boolean }> = {
   "50x75": { name: "50 × 75 mm, hangs on a thread", w: 50, h: 75, hole: true }, "50x38": { name: "50 × 38 mm sticker", w: 50, h: 38 }, "50x25": { name: "50 × 25 mm sticker", w: 50, h: 25 }, "38x25": { name: "38 × 25 mm sticker", w: 38, h: 25 },
 };
+/** How many tags lie beside and below each other on an A4 page with a margin of 5 mm. They touch, so that one cut serves two. */
+export const onSheet = (size: string) => {
+  const s = tagSizes[size] ?? tagSizes["50x75"], across = Math.floor(200 / s.w), down = Math.floor(286 / s.h);
+  return { across, all: across * down };
+};
 export function TagPaper({ x, look, shop }: { x: TagItem; look: TagLook; shop: string }) {
   const s = tagSizes[look.size] ?? tagSizes["50x75"];
   return (

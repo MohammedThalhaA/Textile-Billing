@@ -1,8 +1,10 @@
 import { and, asc, desc, eq, gt, ilike, inArray, or, sql } from "drizzle-orm";
 import { t, type DB, type Tx } from "@/db";
 import { rs, showDay, today } from "@/lib/format";
+import type { Way } from "@/lib/prices";
 import { Stop } from "@/lib/stop";
 import { addPayment, dayOpen, drawerOf } from "./money";
+import { lotFor, stepBack } from "./products";
 import { log, moveStock, nextCode, total, variantsOf } from "./shared";
 
 type Who = { id: number; branchId: number };
@@ -59,7 +61,7 @@ export const supplierCredit = async (db: DB, branchId: number) => (await db.sele
 
 /* ---------- Purchases ---------- */
 export type PurchaseLineIn = { variantId: number; billed: number; received: number; rate: number; off: number; price: number };
-export type PurchaseIn = { supplierId: number; invoice: string; invoiceDay: string; day: string; lines: PurchaseLineIn[]; off: number; other: number; note: string; fileId?: number | null; paid: number; mode: string; ref: string; drawer: boolean };
+export type PurchaseIn = { supplierId: number; invoice: string; invoiceDay: string; day: string; lines: PurchaseLineIn[]; off: number; other: number; note: string; fileId?: number | null; paid: number; mode: string; ref: string; drawer: boolean; /** Pieces at another price than those in the shop */ prices?: Way };
 export async function createPurchase(tx: Tx, who: Who, x: PurchaseIn) {
   const b = who.branchId;
   const [s] = await tx.select().from(t.suppliers).where(and(eq(t.suppliers.id, x.supplierId), eq(t.suppliers.branchId, b)));
@@ -78,7 +80,7 @@ export async function createPurchase(tx: Tx, who: Who, x: PurchaseIn) {
     const i = v.get(l.variantId)!, what = [i.name, i.colour, i.size].filter(Boolean).join(", ");
     if (l.rate <= 0) throw new Stop(`${what}: the buying price is missing.`);
     if (l.off < 0 || l.off > l.billed * l.rate) throw new Stop(`${what}: the discount is more than the amount.`);
-    return { variantId: l.variantId, name: i.name, size: i.size, colour: i.colour, billed: l.billed, received: l.received, rate: l.rate, off: l.off, total: l.billed * l.rate - l.off, price: l.price || i.price, mrp: i.mrp };
+    return { variantId: l.variantId, productId: i.productId, name: i.name, size: i.size, colour: i.colour, billed: l.billed, received: l.received, rate: l.rate, off: l.off, total: l.billed * l.rate - l.off, price: l.price || i.price };
   });
   const goods = total(rows.map((r) => r.total));
   if (x.off > goods) throw new Stop("The discount is more than the goods.", { field: "off" });
@@ -87,18 +89,23 @@ export async function createPurchase(tx: Tx, who: Who, x: PurchaseIn) {
 
   const { no, code } = await nextCode(tx, b, "purchase");
   const [p] = await tx.insert(t.purchases).values({ branchId: b, no, code, supplierId: s.id, invoice: x.invoice, invoiceDay: x.invoiceDay, day: x.day, goods, off: x.off, other: x.other, total: sum, due: sum, note: x.note, fileId: x.fileId, userId: who.id }).returning();
-  await tx.insert(t.purchaseLines).values(rows.map(({ mrp: _, ...r }) => ({ purchaseId: p.id, ...r })));
-  // What a piece really cost, after every discount
+  const came = new Map<number, number>(), way = x.prices ?? "all";
+  let fresh = 0;
   for (const r of rows) {
+    // Billed, but nothing has come: the pieces in the shop keep their price
+    if (!r.received && way !== "all") continue;
+    // What a piece really cost, after every discount
     const cost = r.billed ? Math.round((r.total - (goods ? (x.off * r.total) / goods : 0)) / r.billed) : 0;
-    await tx.update(t.variants).set({ ...(cost ? { cost } : {}), price: r.price, mrp: Math.max(r.mrp, r.price), active: true }).where(eq(t.variants.id, r.variantId));
+    const lot = await lotFor(tx, who, r.variantId, { rate: r.rate, cost, price: r.price }, came, way);
+    if (lot.fresh) fresh++;
+    r.variantId = lot.id;
+    came.set(lot.id, (came.get(lot.id) ?? 0) + r.received);
   }
-  const came = new Map<number, number>();
-  for (const r of rows) came.set(r.variantId, (came.get(r.variantId) ?? 0) + r.received);
+  await tx.insert(t.purchaseLines).values(rows.map(({ productId: _, ...r }) => ({ purchaseId: p.id, ...r })));
   await moveStock(tx, who, b, { kind: "purchase", ref: code, refId: p.id }, [...came].map(([variantId, qty]) => ({ variantId, qty, reason: `${s.name}, ${x.invoice}` })));
   // What was ordered has come, or a part of it
   for (const [variantId, qty] of came) await tx.update(t.variants).set({ ordered: sql`greatest(0, ${t.variants.ordered} - ${qty})` }).where(and(eq(t.variants.id, variantId), gt(t.variants.ordered, 0)));
-  const products = [...new Set(rows.map((r) => v.get(r.variantId)!.productId))];
+  const products = [...new Set(rows.map((r) => r.productId))];
   await tx.update(t.products).set({ bought: x.day, supplierId: sql`coalesce(${t.products.supplierId}, ${s.id})`, active: true }).where(inArray(t.products.id, products));
   let due = sum;
   if (x.paid > 0) {
@@ -111,7 +118,7 @@ export async function createPurchase(tx: Tx, who: Who, x: PurchaseIn) {
   if (credit > 0) await tx.update(t.suppliers).set({ advance: sql`${t.suppliers.advance} - ${credit}` }).where(eq(t.suppliers.id, s.id));
   if (due !== sum || credit) await tx.update(t.purchases).set({ paid: x.paid, credited: credit, due: due - credit }).where(eq(t.purchases.id, p.id));
   await log(tx, who, "New purchase", code, `${s.name}, ${rs(sum)}`);
-  return { ...p, paid: x.paid, credited: credit, due: due - credit, supplier: s.name, pieces: total(rows.map((r) => r.received)) };
+  return { ...p, paid: x.paid, credited: credit, due: due - credit, supplier: s.name, pieces: total(rows.map((r) => r.received)), fresh };
 }
 
 /** Why a purchase cannot be cancelled any more, or null when it can */
@@ -133,6 +140,7 @@ export async function cancelPurchase(tx: Tx, who: Who, id: number) {
   if (why) throw new Stop(why);
   const moved = await tx.select({ variantId: t.moves.variantId, qty: t.moves.qty }).from(t.moves).where(and(eq(t.moves.kind, "purchase"), eq(t.moves.refId, id)));
   await moveStock(tx, who, who.branchId, { kind: "cancel", ref: p.code, refId: id }, moved.map((m) => ({ variantId: m.variantId, qty: -m.qty })));
+  await stepBack(tx, moved.map((m) => m.variantId));
   await tx.update(t.purchases).set({ cancelled: true, due: 0, credited: 0 }).where(eq(t.purchases.id, id));
   // The credit that was used for it can be used once more
   if (p.credited) await tx.update(t.suppliers).set({ advance: sql`${t.suppliers.advance} + ${p.credited}` }).where(eq(t.suppliers.id, p.supplierId));

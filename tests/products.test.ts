@@ -1,4 +1,4 @@
-import { eq, sql } from "drizzle-orm";
+import { and, asc, eq, sql } from "drizzle-orm";
 import { beforeAll, describe, expect, it } from "vitest";
 import { t } from "@/db";
 import { cleanSize, guessMap, toLines } from "@/lib/importing";
@@ -93,11 +93,17 @@ describe("importing", () => {
     const raw = [["Polo", "PT-1", "Sky", "M", "3", "390", "850", ""], ["Polo", "PT-1", "Sky", "L", "4", "390", "850", "890123"], ["Kurta", "", "Cream", "40", "2", "900", "1999", ""], ["Kurta", "", "Cream", "40", "1", "900", "1999", ""], ["Bad", "", "", "40", "1", "900", "", ""]];
     const [x] = await s.db.insert(t.imports).values({ branchId: s.a.id, userId: s.owner.id, name: "list.xlsx", heads: raw[0], raw, map: ["name", "code", "colour", "size", "qty", "cost", "price", "barcode"], options: { first: "2" }, status: "check" }).returning();
     const lines = await checkImport(s.db, x);
+    expect(lines.map((l) => l.other)).toEqual([true, false, false, false, false]);
     expect(lines.map((l) => [!!l.was, !!l.product, l.bad?.word])).toEqual([[true, true, undefined], [false, true, undefined], [false, false, undefined], [false, false, undefined], [false, false, "No price"]]);
-    const r = await s.db.transaction((tx) => runImport(tx as never, s.who, x));
+    // Another price than in the shop: somebody has to say what happens
+    await expect(s.db.transaction((tx) => runImport(tx as never, s.who, x))).rejects.toThrow("not the same as in the shop");
+    const r = await s.db.transaction((tx) => runImport(tx as never, s.who, { ...x, options: { ...x.options, prices: "own" } }));
     expect(r).toEqual({ products: 1, pieces: 10 });
-    expect(await s.stock(p.v[0].id)).toBe(8);
-    // Prices of what is there stay, unless the shop wants the new ones
+    // The old pieces keep their barcode and price, the new ones have their own
+    expect(await s.stock(p.v[0].id)).toBe(5);
+    const lots = await s.db.select().from(t.variants).where(and(eq(t.variants.productId, p.v[0].productId), eq(t.variants.size, "M"))).orderBy(asc(t.variants.id));
+    expect(lots.map((l) => [l.price, l.stock, l.old, l.active])).toEqual([[79900, 5, true, true], [85000, 3, false, true]]);
+    expect(lots[0].barcode).not.toBe(lots[1].barcode);
     expect((await s.db.select().from(t.variants).where(eq(t.variants.id, p.v[0].id)))[0].price).toBe(79900);
     const kurta = (await s.db.select().from(t.variants).where(eq(t.variants.colour, "Cream")))[0];
     expect(kurta).toMatchObject({ stock: 3, price: 199900, size: "40" });
@@ -105,7 +111,16 @@ describe("importing", () => {
     for (const m of sums) expect(await s.stock(m.v)).toBe(m.n);
     await s.db.transaction((tx) => undoImport(tx as never, s.who, x.id));
     expect(await s.stock(p.v[0].id)).toBe(5);
+    expect((await s.db.select().from(t.variants).where(eq(t.variants.id, p.v[0].id)))[0]).toMatchObject({ old: false, active: true, price: 79900 });
     expect((await productList(s.db, s.a.id, { q: "kurta" })).rows).toEqual([]);
+  });
+  it("adds to the old pieces and changes their price when the shop wants that", async () => {
+    const s = await shop();
+    const p = await s.product("Polo", [["M", 5]], 79900, 55000, s.who, { code: "PT-1" });
+    const raw = [["Polo", "PT-1", "Sky", "M", "3", "650", "899"]];
+    const [x] = await s.db.insert(t.imports).values({ branchId: s.a.id, userId: s.owner.id, name: "list.xlsx", heads: raw[0], raw, map: ["name", "code", "colour", "size", "qty", "cost", "price"], options: { first: "2", prices: "all" }, status: "check" }).returning();
+    await s.db.transaction((tx) => runImport(tx as never, s.who, x));
+    expect((await s.db.select().from(t.variants).where(eq(t.variants.productId, p.v[0].productId))).map((v) => [v.stock, v.cost, v.price])).toEqual([[8, 65000, 89900]]);
   });
   it("cannot be taken back after a sale", async () => {
     const s = await shop();

@@ -9,7 +9,7 @@ export function SizeMatrix({ sizes }: { sizes: V[] }) {
         <thead><tr><th />{cols.map((c) => <th key={c}>{c || "One"}</th>)}</tr></thead>
         <tbody>
           {rows.map((r) => (
-            <tr key={r}><th title={r || undefined}>{r || "All"}</th>{cols.map((c) => { const v = sizes.find((x) => x.size === c && x.colour === r); return <td key={c} className={!v ? "gap-cell" : v.stock <= 0 ? "none" : v.stock < v.reorder ? "low" : ""}>{v ? v.stock : ""}</td>; })}</tr>
+            <tr key={r}><th title={r || undefined}>{r || "All"}</th>{cols.map((c) => { const all = sizes.filter((x) => x.size === c && x.colour === r), v = all.length ? { stock: all.reduce((a, x) => a + x.stock, 0), reorder: Math.max(...all.map((x) => x.reorder)) } : null; return <td key={c} className={!v ? "gap-cell" : v.stock <= 0 ? "none" : v.stock < v.reorder ? "low" : ""}>{v ? v.stock : ""}</td>; })}</tr>
           ))}
         </tbody>
       </table>

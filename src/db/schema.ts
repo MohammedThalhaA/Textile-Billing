@@ -161,6 +161,10 @@ export const variants = pgTable("variants", {
   orderedOn: date("ordered_on", { mode: "string" }),
   sort: count("sort"),
   active: boolean("active").notNull().default(true),
+  /** The price of one piece on the last bill of the supplier, before any discount. 0 = nobody knows. */
+  rate: paise("rate"),
+  /** Pieces of a former price. They keep their own barcode and price, and the row goes out of sight with the last of them. Of each size one row is not old. */
+  old: boolean("old").notNull().default(false),
 }, (t) => [
   uniqueIndex("variant_sku").on(t.branchId, sql`lower(${t.sku})`),
   uniqueIndex("variant_barcode").on(t.branchId, t.barcode),

@@ -3,10 +3,10 @@
 import { and, desc, eq, ne } from "drizzle-orm";
 import { t, type Tx } from "@/db";
 import { many } from "@/lib/format";
-import { guessMap, targets } from "@/lib/importing";
+import { askSupplier, guessMap, supplierChosen, targets } from "@/lib/importing";
 import { Stop } from "@/lib/stop";
 import { save } from "@/server/core";
-import { runImport, undoImport } from "@/server/importing";
+import { checkImport, runImport, undoImport } from "@/server/importing";
 import { log } from "@/server/shared";
 import { readSheet } from "@/server/sheet";
 
@@ -23,8 +23,11 @@ export async function takeFile(form: FormData) {
     const { heads, rows, first } = await readSheet(file);
     // The same columns as last time: the choice of last time
     const [before] = await tx.select({ map: t.imports.map, options: t.imports.options }).from(t.imports).where(and(eq(t.imports.branchId, who.branchId), ne(t.imports.status, "match"), eq(t.imports.heads, heads))).orderBy(desc(t.imports.id)).limit(1);
-    const { missing = "", stock = "add", prices = "no", category = "" } = before?.options ?? {};
-    const [x] = await tx.insert(t.imports).values({ branchId: who.branchId, userId: who.id, name: file.name.slice(0, 120), heads, raw: rows, map: before?.map ?? guessMap(heads, rows), options: { first: String(first), missing, stock, prices, category, known: before ? "yes" : "" } }).returning({ id: t.imports.id });
+    const { missing = "", stock = "add", category = "" } = before?.options ?? {};
+    const guess = guessMap(heads, rows);
+    // Files that came in before the software knew suppliers have that column left out
+    const map = before && !before.map.includes("supplier") ? before.map.map((m, i) => (m === "skip" && guess[i] === "supplier" ? "supplier" : m)) : before?.map ?? guess;
+    const [x] = await tx.insert(t.imports).values({ branchId: who.branchId, userId: who.id, name: file.name.slice(0, 120), heads, raw: rows, map, options: { first: String(first), missing, stock, category, known: before ? "yes" : "" } }).returning({ id: t.imports.id });
     return { go: `/products/import/${x.id}` };
   });
 }
@@ -37,12 +40,14 @@ export async function putMap(id: number, map: string[]) {
     await tx.update(t.imports).set({ map: clean }).where(eq(t.imports.id, x.id));
   });
 }
-export async function toCheck(id: number) {
-  return save("products.edit", "import", async (tx, who) => {
+export async function toCheck(id: number, supplier?: string) {
+  return save("products.edit", "import", async (tx, who, set) => {
     const x = await mine(tx, who, id);
     if (!x.map.includes("name") && !x.map.includes("code")) throw new Stop("Which column holds the product name?");
     if (!["price", "mrp", "cost"].some((m) => x.map.includes(m))) throw new Stop("Which column holds the price?");
-    await tx.update(t.imports).set({ status: "check" }).where(eq(t.imports.id, x.id));
+    const options = typeof supplier === "string" ? { ...x.options, supplier: supplier.slice(0, 84) } : x.options;
+    if (set.modules.buying && !supplierChosen(options.supplier) && (await checkImport(tx, x)).some((l) => !l.supplier)) throw new Stop(askSupplier);
+    await tx.update(t.imports).set({ status: "check", options }).where(eq(t.imports.id, x.id));
     return { go: `/products/import/${x.id}?step=check` };
   });
 }
@@ -50,7 +55,7 @@ export async function putOption(id: number, options: Record<string, string>) {
   return save("products.edit", "import", async (tx, who) => {
     const x = await mine(tx, who, id);
     const next = { ...x.options };
-    for (const k of ["missing", "stock", "prices", "sizes", "category"]) if (typeof options[k] === "string") next[k] = options[k].slice(0, 60);
+    for (const k of ["missing", "stock", "prices", "sizes", "category", "supplier"]) if (typeof options[k] === "string") next[k] = options[k].slice(0, k === "supplier" ? 84 : 60);
     await tx.update(t.imports).set({ options: next }).where(eq(t.imports.id, x.id));
   });
 }
@@ -62,9 +67,9 @@ export async function putCell(id: number, key: string, field: string, value: str
   });
 }
 export async function doImport(id: number) {
-  return save("products.edit", "import", async (tx, who) => {
+  return save("products.edit", "import", async (tx, who, set) => {
     const x = await mine(tx, who, id);
-    const r = await runImport(tx, who, x);
+    const r = await runImport(tx, who, x, set.modules.buying);
     return { say: `${many(r.products, "new product")} and ${many(r.pieces, "piece")} are in.`, go: `/products/import/${x.id}` };
   });
 }

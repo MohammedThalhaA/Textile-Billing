@@ -6,15 +6,16 @@ import type { Item } from "@/server/items";
 import { ItemFinder, titleOf } from "@/ui/finder";
 import { Field, Fields, Switch, useKeys } from "@/ui/form";
 import { Empty, Icon, Pic } from "@/ui/parts";
-import { TagPaper, tagSizes, type TagLook } from "@/ui/tag";
+import { onSheet, TagPaper, tagSizes, type TagLook } from "@/ui/tag";
 
 type Line = { item: Item; n: number };
 export function Tags({ start, shop, look: std }: { start: Line[]; shop: string; look: { size: string } }) {
   const [lines, setLines] = useState<Line[]>(start);
-  const [look, setLook] = useState<TagLook>({ size: std.size, shop: false, code: true, mrp: true, price: true, big: true, month: false, sheet: false });
-  useEffect(() => { try { const s = localStorage.getItem("tags"); if (s) setLook((l) => ({ ...l, ...JSON.parse(s) })); } catch {} }, []);
-  const put = (x: Partial<TagLook>) => { const n = { ...look, ...x }; setLook(n); try { localStorage.setItem("tags", JSON.stringify(n)); } catch {} };
-  const n = lines.reduce((a, l) => a + l.n, 0);
+  const [look, setLook] = useState<TagLook>({ size: std.size, shop: false, code: true, mrp: true, price: true, big: true, month: false, sheet: true });
+  // "tags" is from the time when the roll was chosen beforehand, which costs a whole page for each tag on a normal printer
+  useEffect(() => { try { const now = localStorage.getItem("tag-look"), s = now ?? localStorage.getItem("tags"); if (s) setLook((l) => ({ ...l, ...JSON.parse(s), ...(now ? {} : { sheet: true }) })); } catch {} }, []);
+  const put = (x: Partial<TagLook>) => { const n = { ...look, ...x }; setLook(n); try { localStorage.setItem("tag-look", JSON.stringify(n)); } catch {} };
+  const n = lines.reduce((a, l) => a + l.n, 0), fit = onSheet(look.size).all;
   const print = (list: Line[]) => {
     if (!list.length) return;
     const frame = document.createElement("iframe");
@@ -50,10 +51,11 @@ export function Tags({ start, shop, look: std }: { start: Line[]; shop: string; 
         <h2 className="title">Tag</h2>
         <Fields n={1}><Field label="Size of the tag" value={look.size} onChange={(e) => put({ size: e.target.value })} options={Object.entries(tagSizes).map(([value, s]) => ({ value, name: s.name }))} /></Fields>
         <div className="gapped">{box("shop", "Shop name")}{box("code", "Article number and fit")}{box("mrp", "MRP")}{box("price", "My price")}{box("big", "Size in large letters")}{box("month", "Month and year of purchase")}</div>
-        <fieldset className="picks" aria-label="Paper"><label className="pick"><input type="radio" name="paper" checked={!look.sheet} onChange={() => put({ sheet: false })} />Tag roll</label><label className="pick"><input type="radio" name="paper" checked={look.sheet} onChange={() => put({ sheet: true })} />A4 sheet</label></fieldset>
+        <fieldset className="picks" aria-label="Paper"><label className="pick"><input type="radio" name="paper" checked={look.sheet} onChange={() => put({ sheet: true })} />A4 paper</label><label className="pick"><input type="radio" name="paper" checked={!look.sheet} onChange={() => put({ sheet: false })} />Sticker roll</label></fieldset>
+        <p className="soft">{look.sheet ? `${fit} tags fit on one A4 page${n ? `, so this takes ${many(Math.ceil(n / fit), "page")}` : ""}. Use plain paper or a full sticker sheet, and cut along the lines.` : "Only for a sticker printer with a roll. On a normal printer every tag takes a whole page."}</p>
         <div className="panel-end">
           <button type="button" className="btn btn-wide" disabled={!n} onClick={() => print(lines)}>{n ? `Print ${many(n, "tag")}` : "Print tags"}<Icon name="print" /><span className="key">F9</span></button>
-          <button type="button" className="btn btn-line btn-wide" disabled={!n} onClick={() => print([{ ...lines.find((l) => l.n > 0)!, n: 1 }])}>Print one to try</button>
+          {look.sheet ? null : <button type="button" className="btn btn-line btn-wide" disabled={!n} onClick={() => print([{ ...lines.find((l) => l.n > 0)!, n: 1 }])}>Print one to try</button>}
         </div>
       </aside>
     </div>

@@ -19,7 +19,7 @@ import { Face, Icon, Named, Pic, Roll } from "@/ui/parts";
 import { printFrame } from "@/ui/print";
 import { useFound } from "@/ui/scanner";
 import { tellSecond } from "@/ui/second";
-import { MenuButton } from "@/ui/side";
+import { Back, MenuButton } from "@/ui/side";
 import { holdBill, saveBill, takeHeld } from "./actions";
 import { afterSaving, dueOf, likely, nameOf, newCart, newLine, rateOf, saleLines, sizeOf, tidy, toSale, withItem, type Box, type Cart, type CartLine, type Due, type PosSet } from "./cart";
 import { DoneBox, type JustSold } from "./done";
@@ -27,7 +27,7 @@ import { BuyerForm, HoldForm, LateForm, LineForm, OffForm, PinForm, ShiftForm, S
 
 type Props = {
   place: string; boss: boolean; free: boolean; set: PosSet; offers: LiveOffer[]; quick: Quick[]; cats: { id: number; name: string }[]; suppliers: string[]; counters: { id: number; name: string; busy: string }[]; counterId: number | null; counter: string;
-  shift: { no: number; since: string } | null; can: { people: boolean; back: boolean; screen: boolean }; today: string;
+  shift: { no: number; since: string } | null; can: { people: boolean; back: boolean; screen: boolean; leave: boolean }; today: string;
 };
 type Win = null | "hold" | "off" | "temp" | "buyer" | "shift" | "late" | { pin: string; how: How } | { sizes: Item[]; line?: string } | { line: string };
 type How = "print" | "plain";
@@ -220,6 +220,7 @@ export function Counter(p: Props) {
       <h1 className="hidden-text">POS counter</h1>
       <div className="screen-head">
         <MenuButton />
+        {p.can.leave ? <Back /> : null}
         <div className="bill-tabs" role="tablist" aria-label="Open bills">
           {tabs.map(({ c, i, n }) => (
             <button key={c.key} type="button" role="tab" aria-selected={i === at} className="bill-tab" aria-current={i === at || undefined} onClick={() => { setBox((b) => ({ ...b, at: i })); setBad(""); }}>
@@ -243,7 +244,7 @@ export function Counter(p: Props) {
         <div className="fields gap cart-side">
           {cam ? <Camera onCode={scan} close={() => setCam(false)} /> : null}
           {cam && just ? <div className="just"><Pic photo={just.item.photoId} art={just.item.art} /><div><strong>{[just.item.name, just.item.colour].filter(Boolean).join(", ")}</strong><small className="soft">{money(just.item.price)}, {just.item.stock} left in {just.item.size || "stock"}</small></div>
-            <div className="sizes">{just.sizes.map((z) => <button key={z.id} type="button" className="size" aria-pressed={z.id === just.item.id} disabled={z.stock <= 0} onClick={() => { const l = cart.lines.findLast((k) => k.item?.id === just.item.id); if (l) putLine(l.key, { item: z }); setJust({ ...just, item: z }); }}>{z.size || "One"}</button>)}</div></div> : null}
+            <div className="sizes">{just.sizes.map((z) => <button key={z.id} type="button" className="size" aria-pressed={z.id === just.item.id} disabled={z.stock <= 0} onClick={() => { const l = cart.lines.findLast((k) => k.item?.id === just.item.id); if (l) putLine(l.key, { item: z }); setJust({ ...just, item: z }); }}>{z.size || "One"}{just.sizes.some((o) => o !== z && o.size === z.size) ? ` ${rs(z.price)}` : ""}</button>)}</div></div> : null}
           <ItemFinder box={finder} autoFocus onPick={add} asked={asked} onEmptyKey={emptyKey} none={<button type="button" className="link" onMouseDown={(e) => { e.preventDefault(); setWin("temp"); }}>Not in the list?</button>} after={<button type="button" className="btn scan-btn phone-only" aria-label="Scan with the camera" onClick={() => { setCam(!cam); setJust(null); }}><Icon name="scan" /></button>} />
           <div className="phone-only">{buyerField()}</div>
           {cart.lines.length || cart.back ? (

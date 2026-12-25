@@ -3,6 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { many, money, plain, toPaise } from "@/lib/format";
+import { newest } from "@/lib/prices";
 import { billSum, sizeFor, type Box, type Match, type ReadLine } from "@/lib/reading";
 import type { Item } from "@/server/items";
 import { askProduct, ItemFinder, titleOf } from "@/ui/finder";
@@ -89,7 +90,7 @@ export function Reader({ suppliers: first, cats, today, canAdd, canPeople }: { s
   const lacks = (r: Row): Lost | null => {
     const base = { hue: false, name: r.name, colour: r.colour, cost: toPaise(r.cost) ?? 0, price: 0 }, sizes = r.sizes.map((s) => ({ size: s.size, qty: n(s.qty) }));
     if (!r.match) return { productId: null, ...base, sizes };
-    const have = items.filter((i) => i.productId === r.match!.productId && low(i.colour) === low(r.match!.colour));
+    const have = newest(items.filter((i) => i.productId === r.match!.productId && low(i.colour) === low(r.match!.colour)));
     if (r.sizes.length === 1 && !r.sizes[0].size && have.length === 1) return null;
     const fresh = sizes.filter((s) => s.qty && !have.some((i) => low(i.size) === low(s.size)));
     return fresh.length ? { productId: r.match.productId, ...base, hue: !have.length, colour: r.match.colour, sizes: fresh } : null;
@@ -102,7 +103,7 @@ export function Reader({ suppliers: first, cats, today, canAdd, canPeople }: { s
       const miss = lacks(r);
       if (miss) lost.push(miss);
       if (!r.match) continue;
-      const have = items.filter((i) => i.productId === r.match!.productId && low(i.colour) === low(r.match!.colour));
+      const have = newest(items.filter((i) => i.productId === r.match!.productId && low(i.colour) === low(r.match!.colour)));
       const sizes = r.sizes.map((s) => ({ size: r.sizes.length === 1 && !s.size && have.length === 1 ? have[0].size : s.size, qty: n(s.qty) })).filter((s) => !miss?.sizes.some((m) => m.size === s.size));
       if (have.length && sizes.some((s) => s.qty)) lines.push({ ...r.match, sizes, qty: miss ? sizes.reduce((a, s) => a + s.qty, 0) : n(r.qty), cost: toPaise(r.cost) ?? 0, off: miss ? 0 : r.off });
     }

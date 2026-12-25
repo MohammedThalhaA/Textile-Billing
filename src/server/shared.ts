@@ -65,7 +65,8 @@ export async function moveStock(
   for (const c of list) {
     const [now] = await tx
       .update(t.variants)
-      .set({ stock: sql`${t.variants.stock} + ${c.qty}` })
+      // Pieces of a former price are out of sight as soon as the last one is gone, and back when one comes back
+      .set({ stock: sql`${t.variants.stock} + ${c.qty}`, active: sql`case when ${t.variants.old} then ${t.variants.stock} + ${c.qty} <> 0 else ${t.variants.active} end` })
       .where(and(eq(t.variants.id, c.variantId), eq(t.variants.branchId, branchId)))
       .returning({ stock: t.variants.stock, cost: t.variants.cost, size: t.variants.size, colour: t.variants.colour, productId: t.variants.productId });
     if (!now) throw new Stop("One of the products does not belong to this branch.");

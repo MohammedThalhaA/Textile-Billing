@@ -28,7 +28,7 @@ export function SizePick({ items, now, pick, any }: { items: Item[]; now?: numbe
     <>
       <div className="named"><Pic photo={x.photoId} art={x.art} style={{ width: "5.5rem", height: "5.5rem", borderRadius: "1.5rem" }} /><span><strong>{x.name}</strong><small>{x.code}, {money(list.find((i) => i.id === now)?.price ?? x.price)}</small></span></div>
       {colours.length > 1 ? <div className="picks">{colours.map((c) => <button key={c} type="button" className="pick" aria-pressed={c === colour} onClick={() => setColour(c)}>{c || "No colour"}</button>)}</div> : null}
-      <div className="picks sizes-big">{list.map((i, n) => <button key={i.id} type="button" className="pick" data-first={i.stock > 0 && !list.slice(0, n).some((b) => b.stock > 0) ? "" : undefined} aria-pressed={i.id === now} disabled={i.stock <= 0 && !any} onClick={() => pick(i)}><b>{i.size || "One size"}</b><small>{i.stock > 0 ? i.stock : "Out"}</small></button>)}</div>
+      <div className="picks sizes-big">{list.map((i, n) => <button key={i.id} type="button" className="pick" data-first={i.stock > 0 && !list.slice(0, n).some((b) => b.stock > 0) ? "" : undefined} aria-pressed={i.id === now} disabled={i.stock <= 0 && !any} onClick={() => pick(i)}><b>{i.size || "One size"}</b><small>{list.some((o) => o !== i && o.size === i.size) ? `${rs(i.price)}, ` : ""}{i.stock > 0 ? i.stock : "Out"}</small></button>)}</div>
     </>
   );
 }

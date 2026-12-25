@@ -10,7 +10,7 @@ import { Icon, Note, Page, Pic } from "@/ui/parts";
 import { putTransfer } from "../actions";
 import { Way } from "../way";
 
-type Row = { key: string; name: string; code: string; colour: string; art: string; photoId: number | null; sizes: { id: number; size: string; stock: number; cost: number; qty: string }[] };
+type Row = { key: string; name: string; code: string; colour: string; art: string; photoId: number | null; sizes: { id: number; size: string; stock: number; cost: number; qty: string; old?: boolean }[] };
 type Kept = { toId: number; note: string; rows: Row[] };
 const n = (s: string) => Number(s) || 0;
 const pieces = (r: Row) => r.sizes.reduce((a, s) => a + n(s.qty), 0), has = (r: Row) => r.sizes.reduce((a, s) => a + Math.max(0, s.stock), 0);
@@ -19,7 +19,7 @@ const rowsOf = (items: Item[], qty: Record<number, number> = {}): Row[] => {
   for (const x of items) {
     const key = `${x.productId}|${x.colour}`;
     if (!out.has(key)) out.set(key, { key, name: x.name, code: x.code, colour: x.colour, art: x.art, photoId: x.photoId, sizes: [] });
-    out.get(key)!.sizes.push({ id: x.id, size: x.size, stock: x.stock, cost: x.cost, qty: qty[x.id] ? String(qty[x.id]) : "" });
+    out.get(key)!.sizes.push({ id: x.id, size: x.size, stock: x.stock, cost: x.cost, qty: qty[x.id] ? String(qty[x.id]) : "", old: x.old });
   }
   return [...out.values()];
 };
@@ -60,7 +60,7 @@ export function TransferForm({ from, others, value, draft }: { from: { id: numbe
               <tbody>{d.rows.map((r) => (
                 <tr key={r.key}>
                   <td data-name="Item" data-title=""><div className="named"><Pic photo={r.photoId} art={r.art} /><span><strong>{[r.name, r.colour].filter(Boolean).join(", ")}</strong><small>{r.code}</small></span></div></td>
-                  <td data-name="Pieces of each size"><div className="set">{r.sizes.map((s) => <label key={s.id} data-off={s.stock <= 0 || undefined}><small>{s.size || "One"}</small><input data-size={s.id} inputMode="numeric" aria-label={`${r.name} ${r.colour} ${s.size}, ${s.stock} in stock`} aria-invalid={n(s.qty) > Math.max(0, s.stock) || undefined} value={s.qty} placeholder="0" onFocus={(e) => e.target.select()} onChange={(e) => { const v = e.target.value.replace(/[^\d]/g, ""); change(r.key, (o) => ({ ...o, sizes: o.sizes.map((z) => (z.id === s.id ? { ...z, qty: v } : z)) })); }} /><small>of {num(Math.max(0, s.stock))}</small></label>)}</div></td>
+                  <td data-name="Pieces of each size"><div className="set">{r.sizes.map((s) => <label key={s.id} data-off={s.stock <= 0 || undefined}><small>{s.size || "One"}{s.old ? " old" : ""}</small><input data-size={s.id} inputMode="numeric" aria-label={`${r.name} ${r.colour} ${s.size}, ${s.stock} in stock`} aria-invalid={n(s.qty) > Math.max(0, s.stock) || undefined} value={s.qty} placeholder="0" onFocus={(e) => e.target.select()} onChange={(e) => { const v = e.target.value.replace(/[^\d]/g, ""); change(r.key, (o) => ({ ...o, sizes: o.sizes.map((z) => (z.id === s.id ? { ...z, qty: v } : z)) })); }} /><small>of {num(Math.max(0, s.stock))}</small></label>)}</div></td>
                   <td className="num" data-name="In stock">{num(has(r))}</td><td className="num" data-name="Goes"><strong>{num(pieces(r))}</strong></td><td className="num" data-name="Stays">{num(has(r) - pieces(r))}</td>
                   <td data-name=""><div className="tools"><button type="button" className="pick" onClick={() => change(r.key, (o) => ({ ...o, sizes: o.sizes.map((s) => ({ ...s, qty: s.stock > 0 ? String(s.stock) : "" })) }))}>All</button><button type="button" className="tool" aria-label={`Take out ${r.name} ${r.colour}`} onClick={() => setD((o) => ({ ...o, rows: o.rows.filter((x) => x.key !== r.key) }))}><Icon name="close" /></button></div></td>
                 </tr>))}</tbody>

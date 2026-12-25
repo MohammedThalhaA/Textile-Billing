@@ -3,7 +3,7 @@ import { alias } from "drizzle-orm/pg-core";
 import { t, type DB, type Tx } from "@/db";
 import { many, today } from "@/lib/format";
 import { Stop } from "@/lib/stop";
-import { addSize, ensureCategory, saveProduct } from "./products";
+import { addSize, ensureCategory, lotFor, saveProduct } from "./products";
 import { log, moveStock, nextCode, total, variantsOf } from "./shared";
 
 /* Stock that goes from one branch to another: made, sent, received. Each branch has its own products,
@@ -59,7 +59,7 @@ export async function cancelTransfer(tx: Tx, who: Who, id: number) {
 }
 
 const lineCols = { id: L.id, variantId: L.variantId, qty: L.qty, received: L.received, reason: L.reason, cost: L.cost, toVariantId: L.toVariantId, productId: t.products.id, name: t.products.name, code: t.products.code, size: t.variants.size, colour: t.variants.colour, barcode: t.variants.barcode, stock: t.variants.stock, price: t.variants.price, mrp: t.variants.mrp, wholesale: t.variants.wholesale, reorder: t.variants.reorder, art: t.products.art, photoId: t.products.photoId, unit: t.products.unit };
-const linesOf = (db: DB, id: number) => db.select(lineCols).from(L).innerJoin(t.variants, eq(t.variants.id, L.variantId)).innerJoin(t.products, eq(t.products.id, t.variants.productId)).where(eq(L.transferId, id)).orderBy(asc(t.products.name), asc(t.products.id), asc(t.variants.sort));
+const linesOf = (db: DB, id: number) => db.select(lineCols).from(L).innerJoin(t.variants, eq(t.variants.id, L.variantId)).innerJoin(t.products, eq(t.products.id, t.variants.productId)).where(eq(L.transferId, id)).orderBy(asc(t.products.name), asc(t.products.id), asc(t.variants.sort), asc(t.variants.old), asc(t.variants.id));
 export type Place = { place: "here" | "size" | "new"; toProductId: number | null; toVariantId: number | null; there: string };
 /** Which article of the other branch a piece is: the one it became the last time, else the same article number and name */
 export async function placesOf(db: DB, toId: number, lines: { variantId: number; productId: number; name: string; code: string; size: string; colour: string }[]): Promise<Map<number, Place>> {
@@ -76,7 +76,7 @@ export async function placesOf(db: DB, toId: number, lines: { variantId: number;
     if (same) twin.set(l.productId, same.id);
   }
   for (const x of before) { if (ids.includes(x.ap) && x.bb === toId) twin.set(x.ap, x.bp); else if (ids.includes(x.bp) && x.ab === toId) twin.set(x.bp, x.ap); }
-  const sizes = twin.size ? await db.select({ id: t.variants.id, productId: t.variants.productId, size: t.variants.size, colour: t.variants.colour, name: t.products.name }).from(t.variants).innerJoin(t.products, eq(t.products.id, t.variants.productId)).where(inArray(t.variants.productId, [...twin.values()])) : [];
+  const sizes = twin.size ? await db.select({ id: t.variants.id, productId: t.variants.productId, size: t.variants.size, colour: t.variants.colour, name: t.products.name }).from(t.variants).innerJoin(t.products, eq(t.products.id, t.variants.productId)).where(inArray(t.variants.productId, [...twin.values()])).orderBy(asc(t.variants.old), desc(t.variants.active), asc(t.variants.id)) : [];
   const eqText = (m: string, n: string) => m.trim().toLowerCase() === n.trim().toLowerCase();
   for (const l of lines) {
     const p = twin.get(l.productId) ?? null, all = sizes.filter((s) => s.productId === p), v = all.find((s) => eqText(s.size, l.size) && eqText(s.colour, l.colour));
@@ -100,12 +100,17 @@ export async function receiveTransfer(tx: Tx, who: Who, x: ReceiveIn) {
     return { l, g, at: places.get(l.variantId)! };
   });
   // New articles and sizes first, one article with all its sizes at once
-  const target = new Map<number, number>();
+  const target = new Map<number, number>(), coming = new Map<number, number>();
+  type Came = (typeof came)[number];
+  // The same size at two prices: the second one gets a barcode of its own here as well
+  const sizeKey = (c: Came) => `${c.l.productId}|${c.l.colour}|${c.l.size}`.toLowerCase(), first = new Map<string, number>();
+  const reached = (c: Came, id: number) => { target.set(c.l.variantId, id); if (!first.has(sizeKey(c))) first.set(sizeKey(c), id); coming.set(id, (coming.get(id) ?? 0) + c.g.received); };
+  const beside = async (c: Came) => { const cost = c.g.cost ?? c.l.cost; reached(c, (await lotFor(tx, who, first.get(sizeKey(c))!, { rate: cost, cost, price: c.g.price!, mrp: c.g.mrp, wholesale: c.l.wholesale }, coming, "own")).id); };
   for (const c of came) if (c.at.toVariantId) target.set(c.l.variantId, c.at.toVariantId);
   const fresh = came.filter((c) => c.g.received > 0 && c.at.place !== "here");
   for (const c of fresh) if (!c.g.price || c.g.price <= 0) throw new Stop(`${what(c.l)} is new here. Write its selling price.`);
   for (const productId of [...new Set(fresh.filter((c) => c.at.place === "new").map((c) => c.l.productId))]) {
-    const mine = fresh.filter((c) => c.l.productId === productId);
+    const all = fresh.filter((c) => c.l.productId === productId), mine = all.filter((c, i) => all.findIndex((o) => sizeKey(o) === sizeKey(c)) === i);
     const [p] = await tx.select().from(t.products).where(eq(t.products.id, productId)), cats = await tx.select().from(t.categories).where(inArray(t.categories.id, [p.categoryId ?? 0, p.subcategoryId ?? 0]));
     const main = cats.find((c) => c.id === p.categoryId), sub = cats.find((c) => c.id === p.subcategoryId), categoryId = await ensureCategory(tx, row.toId, main?.name ?? "Other");
     const [taken] = await tx.select({ id: t.products.id }).from(t.products).where(and(eq(t.products.branchId, row.toId), sql`lower(${t.products.code}) = ${p.code.toLowerCase()}`));
@@ -114,9 +119,10 @@ export async function receiveTransfer(tx: Tx, who: Who, x: ReceiveIn) {
       variants: mine.map((c) => ({ size: c.l.size, colour: c.l.colour, sku: "", barcode: "", cost: c.g.cost ?? c.l.cost, price: c.g.price!, mrp: c.g.mrp || c.g.price!, wholesale: c.l.wholesale, reorder: c.l.reorder, opening: 0 })),
     } as Parameters<typeof saveProduct>[2]);
     const sizes = await tx.select({ id: t.variants.id, size: t.variants.size, colour: t.variants.colour }).from(t.variants).where(eq(t.variants.productId, made.id));
-    for (const c of mine) target.set(c.l.variantId, sizes.find((s) => s.size === c.l.size && s.colour === c.l.colour)!.id);
+    for (const c of mine) reached(c, sizes.find((s) => s.size === c.l.size && s.colour === c.l.colour)!.id);
+    for (const c of all) if (!mine.includes(c)) await beside(c);
   }
-  for (const c of fresh.filter((c) => c.at.place === "size")) target.set(c.l.variantId, (await addSize(tx, who, c.at.toProductId!, { size: c.l.size, colour: c.l.colour, cost: c.g.cost ?? c.l.cost, price: c.g.price!, mrp: c.g.mrp || c.g.price!, wholesale: c.l.wholesale, reorder: c.l.reorder })).id);
+  for (const c of fresh.filter((c) => c.at.place === "size")) if (first.has(sizeKey(c))) await beside(c); else reached(c, (await addSize(tx, who, c.at.toProductId!, { size: c.l.size, colour: c.l.colour, cost: c.g.cost ?? c.l.cost, price: c.g.price!, mrp: c.g.mrp || c.g.price!, wholesale: c.l.wholesale, reorder: c.l.reorder })).id);
   const [from] = await tx.select({ name: t.branches.name }).from(t.branches).where(eq(t.branches.id, row.fromId));
   const on = [...new Set([...target.values()])];
   if (on.length) { await tx.update(t.variants).set({ active: true }).where(inArray(t.variants.id, on)); await tx.update(t.products).set({ active: true }).where(inArray(t.products.id, tx.select({ id: t.variants.productId }).from(t.variants).where(inArray(t.variants.id, on)))); }

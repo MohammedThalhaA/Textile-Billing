@@ -7,7 +7,7 @@ import type { Settings } from "@/lib/rules";
 import { Stop } from "@/lib/stop";
 import type { PaperBill } from "@/ui/paper";
 import { buyerOf, type Buyer } from "./customers";
-import { itemsOf, type Item } from "./items";
+import { itemsOf, ofToday, type Item } from "./items";
 import { log, nextCode, variantsOf } from "./shared";
 
 const b = t.bills, l = t.billLines, v = t.variants, p = t.products;
@@ -37,9 +37,9 @@ export async function startAgain(db: DB, branchId: number, billId: number): Prom
   const [bill] = await db.select().from(b).where(and(eq(b.id, billId), eq(b.branchId, branchId), eq(b.kind, "wholesale")));
   if (!bill) return null;
   const lines = (await db.select().from(l).where(eq(l.billId, bill.id))).filter((x) => x.variantId);
-  const items = await itemsFor(db, branchId, lines.map((x) => x.variantId!));
+  const now = await ofToday(db, branchId, lines.map((x) => x.variantId!)), items = await itemsFor(db, branchId, lines.map((x) => now(x.variantId!)));
   // Prices of today, not the old ones. The old one stands beside it.
-  return { from: bill.code, buyer: bill.customerId ? await buyerOf(db, branchId, bill.customerId) : null, lines: lines.filter((x) => items.some((i) => i.id === x.variantId)).map((x) => ({ variantId: x.variantId!, qty: x.qty, price: null, off: 0 })), items, quoteId: null, note: "", charges: 0 };
+  return { from: bill.code, buyer: bill.customerId ? await buyerOf(db, branchId, bill.customerId) : null, lines: lines.map((x) => ({ ...x, variantId: now(x.variantId!) })).filter((x) => items.some((i) => i.id === x.variantId)).map((x) => ({ variantId: x.variantId, qty: x.qty, price: null, off: 0 })), items, quoteId: null, note: "", charges: 0 };
 }
 
 /* ---------- Quotations ---------- */
@@ -104,8 +104,8 @@ export async function quotePaper(db: DB, branchId: number, id: number): Promise<
 export async function startQuote(db: DB, branchId: number, id: number): Promise<Start | null> {
   const x = await quoteOf(db, branchId, id);
   if (!x || x.q.billId) return null;
-  const kept = x.q.cart as Kept, items = await itemsFor(db, branchId, kept.lines.map((i) => i.variantId));
-  return { from: x.q.code, buyer: x.q.customerId ? await buyerOf(db, branchId, x.q.customerId) : null, lines: kept.lines.filter((i) => items.some((a) => a.id === i.variantId)), items, quoteId: x.q.id, note: x.q.note, charges: kept.paper.charges ?? 0 };
+  const kept = x.q.cart as Kept, now = await ofToday(db, branchId, kept.lines.map((i) => i.variantId)), items = await itemsFor(db, branchId, kept.lines.map((i) => now(i.variantId)));
+  return { from: x.q.code, buyer: x.q.customerId ? await buyerOf(db, branchId, x.q.customerId) : null, lines: kept.lines.map((i) => ({ ...i, variantId: now(i.variantId) })).filter((i) => items.some((a) => a.id === i.variantId)), items, quoteId: x.q.id, note: x.q.note, charges: kept.paper.charges ?? 0 };
 }
 
 /* ---------- Reports ---------- */

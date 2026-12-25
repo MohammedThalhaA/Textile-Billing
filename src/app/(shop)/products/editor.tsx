@@ -10,7 +10,7 @@ import { PhotoField } from "@/ui/photo";
 import { putProduct } from "./actions";
 import type { EditorData } from "./data";
 
-type Line = { id: number | null; size: string; colour: string; sku: string; barcode: string; cost: string; price: string; mrp: string; wholesale: string; reorder: string; opening: string; stock: number };
+type Line = { id: number | null; size: string; colour: string; sku: string; barcode: string; cost: string; price: string; mrp: string; wholesale: string; reorder: string; opening: string; stock: number; /** What is left of a former price */ old?: boolean };
 const tints: Record<string, string> = { white: "#fff", black: "#22242b", sky: "#b7d0ee", navy: "#27345a", blue: "#2f5fa8", grey: "#8d929e", olive: "#69724e", green: "#3f7a4f", maroon: "#7a1f35", red: "#c0322f", brown: "#7c4b2c", beige: "#cfb991", cream: "#efe3c8", mustard: "#e0a62b", yellow: "#f0c33c", pink: "#e9a3b4", orange: "#ec7a35", purple: "#6b4a8c" };
 const tint = (c: string) => tints[Object.keys(tints).find((k) => c.toLowerCase().includes(k)) ?? ""] ?? "#d9dce6";
 const empty = { cost: "", price: "", mrp: "", wholesale: "", reorder: "2", opening: "" };
@@ -31,9 +31,9 @@ export function Editor({ cats, suppliers, brands, fabrics, product: p }: EditorD
   const build = (s: string[], c: string[], off = gone) => {
     setLines((old) => {
       const model = old[0] ?? { ...empty };
-      return (c.length ? c : [""]).flatMap((colour) => (s.length ? s : [""]).map((size): Line => {
-        const was = old.find((l) => l.size === size && l.colour === colour);
-        return was ?? { id: null, size, colour, sku: "", barcode: "", stock: 0, cost: model.cost, price: model.price, mrp: model.mrp, wholesale: model.wholesale, reorder: model.reorder ?? "2", opening: "" };
+      return (c.length ? c : [""]).flatMap((colour) => (s.length ? s : [""]).flatMap((size): Line[] => {
+        const was = old.filter((l) => l.size === size && l.colour === colour);
+        return was.length ? was : [{ id: null, size, colour, sku: "", barcode: "", stock: 0, cost: model.cost, price: model.price, mrp: model.mrp, wholesale: model.wholesale, reorder: model.reorder ?? "2", opening: "" }];
       })).filter((l) => l.id || !off.has(key(l.size, l.colour)));
     });
   };
@@ -43,14 +43,14 @@ export function Editor({ cats, suppliers, brands, fabrics, product: p }: EditorD
   const sum = (f: (l: Line) => number) => rows.reduce((a, l) => a + f(l), 0);
   const cost = sum((l) => (Number(l.opening) || 0) * (toPaise(l.cost) ?? 0)), one = rows[0], sell = toPaise(one?.price ?? "") ?? 0, buy = toPaise(one?.cost ?? "") ?? 0;
   const mains = cats.filter((c) => !c.parentId), subs = cats.filter((c) => String(c.parentId) === cat);
-  const down = () => { const f = rows[0]; setLines(rows.map((l) => ({ ...l, cost: f.cost, price: f.price, mrp: f.mrp, wholesale: f.wholesale, reorder: f.reorder }))); toast("The first row stands in all rows now."); };
+  const down = () => { const f = rows[0]; setLines(rows.map((l) => (l.old ? l : { ...l, cost: f.cost, price: f.price, mrp: f.mrp, wholesale: f.wholesale, reorder: f.reorder }))); toast("The first row stands in all rows now."); };
   const cell = (i: number, k: "cost" | "wholesale" | "price" | "mrp" | "opening" | "reorder", label: string, w = 5) => (
     <input className="cell num" style={{ minWidth: 0, width: `${w}rem` }} inputMode="decimal" aria-label={`${label}, ${rows[i].colour} ${rows[i].size}`} value={rows[i][k]} onChange={(e) => put(i, { [k]: e.target.value })} onFocus={(e) => e.target.select()} />
   );
   return (
     <Form action={putProduct} own className="" onKeyDown={(e) => { if (e.key === "Enter" && e.target instanceof HTMLInputElement) e.preventDefault(); }}>
       <Hidden name="id" value={p?.id ?? ""} />
-      <Hidden name="rows" value={JSON.stringify(rows.map(({ stock: _, ...r }) => r))} />
+      <Hidden name="rows" value={JSON.stringify(rows.map(({ stock: _, old: __, ...r }) => r))} />
       <div className="desk">
         <div className="fields gap">
           <section className="card">
@@ -81,8 +81,8 @@ export function Editor({ cats, suppliers, brands, fabrics, product: p }: EditorD
                   <thead><tr><th>Size</th><th>Barcode</th><th className="num">Cost</th><th className="num">Wholesale</th><th className="num">Selling</th><th className="num">MRP</th><th className="num">Tell below</th><th className="num">{p?.id ? "Stock" : "Opening stock"}</th><th aria-label="Remove" /></tr></thead>
                   <tbody>
                     {rows.map((l, i) => (
-                      <tr key={key(l.size, l.colour)}>
-                        <td data-name="Size" data-title=""><strong>{[l.colour, l.size].filter(Boolean).join(" ") || "One size"}</strong>{l.sku ? <small>{l.sku}</small> : null}</td>
+                      <tr key={`${key(l.size, l.colour)}|${l.old ? l.id : ""}`}>
+                        <td data-name="Size" data-title=""><strong>{[l.colour, l.size].filter(Boolean).join(" ") || "One size"}</strong>{l.sku ? <small>{l.sku}{l.old ? ", old price" : ""}</small> : null}</td>
                         <td data-name="Barcode">{scan || l.barcode ? <input className="cell code-cell" aria-label={`Barcode, ${l.colour} ${l.size}`} data-scan value={l.barcode} placeholder="Scan it" onChange={(e) => put(i, { barcode: e.target.value.trim() })} onKeyDown={(e) => { if (e.key !== "Enter") return; e.preventDefault(); const all = [...(sheet.current?.querySelectorAll<HTMLInputElement>("[data-scan]") ?? [])]; all[all.indexOf(e.currentTarget) + 1]?.focus(); }} /> : <span className="soft">Made by itself</span>}</td>
                         <td className="num" data-name="Cost">{cell(i, "cost", "Cost")}</td>
                         <td className="num" data-name="Wholesale">{cell(i, "wholesale", "Wholesale")}</td>

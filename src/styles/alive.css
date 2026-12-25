@@ -186,6 +186,9 @@ html[data-motion="on"] {
 .screen-head:has(> .patch) { column-gap: 0.875rem; }
 .screen-head > .dash-open + :is(.patch, .way-back) { margin-right: 0; }
 .screen-head > .patch + * { margin-right: auto; }
+/* At the counter only its arrow: the open bills need the room */
+.pos .way-back { flex: none; width: 3rem; height: 3rem; padding: 0; }
+.pos .way-back > span { display: none; }
 html[data-motion="on"] .patch { animation: hello 0.5s var(--pop) var(--go, 0ms) backwards; }
 @media (max-width: 49.99rem) {
   .patch { display: none; }

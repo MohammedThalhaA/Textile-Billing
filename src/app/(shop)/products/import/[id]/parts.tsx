@@ -4,7 +4,8 @@ import Link from "next/link";
 import { useRef, useState } from "react";
 import { many, num } from "@/lib/format";
 import { targets, targetName } from "@/lib/importing";
-import { Switch, toast, useAct } from "@/ui/form";
+import { ways, wayWords, type Way } from "@/lib/prices";
+import { Field, Radios, Switch, toast, useAct } from "@/ui/form";
 import { Icon, type IconName } from "@/ui/parts";
 import { doImport, putCell, putMap, putOption, toCheck } from "../actions";
 
@@ -12,11 +13,16 @@ const icons: Record<string, IconName> = { price: "rupee", cost: "rupee", barcode
 type Props = {
   id: number; name: string; rows: number; known: boolean; heads: string[]; map: string[]; tries: string[]; options: Record<string, string>; ready: number; all: number; pieces: number; articles: number;
   kinds: { word: string; n: number; rows: number[]; field: string }[]; cats: string[] | null;
+  /** null: the shop works without suppliers. nobody: rows of the file that name none. */
+  suppliers: { id: number; name: string }[] | null; nobody: number;
 };
 export function Matcher(p: Props) {
   const { busy, run } = useAct();
   const go = useAct();
   const [bad, setBad] = useState("");
+  const was = p.options.supplier ?? "", isNew = was.startsWith("new:");
+  const [from, setFrom] = useState(isNew || (!was && !p.suppliers?.length) ? "new" : was);
+  const [fresh, setFresh] = useState(isNew ? was.slice(4) : "");
   // Sizes that stand side by side become one line, as people see them
   const wide = p.map.map((m, i) => [m, i] as const).filter(([m]) => m.startsWith("size:"));
   const show = p.heads.map((h, i) => ({ h, i, m: p.map[i] })).filter((x) => !x.m.startsWith("size:") || x.i === wide[0]?.[1]);
@@ -68,15 +74,34 @@ export function Matcher(p: Props) {
           ))}</ul>
         ) : null}
         {p.cats ? <label className="label"><span>Category for all of them</span><input className="input" list="cats" defaultValue={p.options.category} placeholder="Shirts" onBlur={(e) => { if (e.target.value !== (p.options.category ?? "")) option({ category: e.target.value }); }} /><datalist id="cats">{p.cats.map((c) => <option key={c} value={c} />)}</datalist></label> : null}
+        {p.suppliers && p.nobody ? <>
+          <Field label={p.nobody < p.all ? `Supplier for the ${many(p.nobody, "row")} without one*` : "Which supplier are they from?*"} value={from} options={[{ value: "", name: "Choose the supplier" }, ...p.suppliers.map((s) => ({ value: String(s.id), name: s.name })), { value: "new", name: "A new supplier" }]}
+            onChange={(e) => { const v = e.target.value; setFrom(v); setBad(""); if (v !== "new") option({ supplier: v }); }} />
+          {from === "new" ? <Field label="Name of the new supplier*" maxLength={80} value={fresh} onChange={(e) => { setFresh(e.target.value); setBad(""); }} /> : null}
+        </> : null}
         <Switch checked={p.options.stock !== "no"} onChange={(e) => option({ stock: e.target.checked ? "add" : "no" })}>If an article is already here, add to its stock</Switch>
-        <Switch checked={p.options.prices === "yes"} onChange={(e) => option({ prices: e.target.checked ? "yes" : "no" })}>If it is already here, take the new prices</Switch>
         {bad ? <p className="bad" role="alert">{bad}</p> : null}
         <div className="panel-end">
-          <button type="button" className="btn btn-wide" data-busy={go.busy || undefined} disabled={busy} onClick={() => go.run(() => toCheck(p.id), (r) => { if (!r.ok) setBad(r.error); })}>{go.busy ? <span className="gear" /> : null}Go on and look at the rows<Icon name="right" /></button>
+          <button type="button" className="btn btn-wide" data-busy={go.busy || undefined} disabled={busy} onClick={() => go.run(() => toCheck(p.id, p.suppliers && p.nobody ? (from === "new" ? `new:${fresh.trim()}` : from) : undefined), (r) => { if (!r.ok) setBad(r.error); })}>{go.busy ? <span className="gear" /> : null}Go on and look at the rows<Icon name="right" /></button>
         </div>
         <p className="soft mid">{many(p.articles, "article")}, {many(p.pieces, "piece")}</p>
       </aside>
     </div>
+  );
+}
+
+/** Asked when articles that are here come in at another price. stays = the file brings prices only, and no pieces. */
+export function PriceWay({ id, way, n, like, stays }: { id: number; way: Way; n: number; like: string; stays: boolean }) {
+  const { busy, run } = useAct();
+  const [now, setNow] = useState(way);
+  const words = !stays ? wayWords[now] : now === "own" ? "The prices in the shop stay as they are." : now === "all" ? "The pieces in the shop have the new price from now on." : wayWords.ask;
+  return (
+    <section className="card" data-busy={busy || undefined}>
+      <header><h2 className="title">{many(n, "row")} {n === 1 ? "has" : "have"} a new price</h2>
+        <Radios name="prices" label="What happens with the new price" value={now} items={stays ? [{ value: "own", name: "Keep the old price" }, { value: "all", name: "Take the new price" }] : ways}
+          onPick={(v) => { setNow(v as Way); run(() => putOption(id, { prices: v }), (r) => { if (!r.ok) { setNow(way); toast(r.error); } }); }} /></header>
+      <p className="soft">{like ? `${like}. ` : ""}<strong>{words}</strong></p>
+    </section>
   );
 }
 

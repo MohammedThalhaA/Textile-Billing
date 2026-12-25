@@ -1,6 +1,7 @@
 import { and, asc, count, eq, inArray, ne, sql } from "drizzle-orm";
 import { t, type DB, type Tx } from "@/db";
 import { many, rs } from "@/lib/format";
+import { askWay, samePrice, type Way } from "@/lib/prices";
 import { Stop } from "@/lib/stop";
 import { guessArt } from "@/ui/art";
 import { log, moveStock, nextNo } from "./shared";
@@ -78,12 +79,15 @@ export type ProductIn = {
 };
 export async function saveProduct(tx: Tx, who: Who, x: ProductIn) {
   if (!x.variants.length) throw new Stop("Add at least one size.");
-  const seen = new Set<string>();
+  const former = new Set(x.id ? (await tx.select({ id: t.variants.id }).from(t.variants).where(and(eq(t.variants.productId, x.id), eq(t.variants.old, true)))).map((v) => v.id) : []);
+  const seen = new Set<string>(), keyOf = (v: VariantIn) => `${v.size}|${v.colour}`.toLowerCase();
   x.variants.forEach((v, i) => {
-    const key = `${v.size}|${v.colour}`.toLowerCase();
     const what = [v.colour, v.size].filter(Boolean).join(" ") || "This row";
-    if (seen.has(key)) throw new Stop(`${what} is there twice.`);
-    seen.add(key);
+    // Pieces of a former price stand beside the size of today
+    if (!v.id || !former.has(v.id)) {
+      if (seen.has(keyOf(v))) throw new Stop(`${what} is there twice.`);
+      seen.add(keyOf(v));
+    }
     if (v.price <= 0) throw new Stop(`${what}: the selling price is missing.`, { field: `price.${i}` });
     if (v.mrp && v.mrp < v.price) throw new Stop(`${what}: the MRP is lower than the selling price.`, { field: `mrp.${i}` });
   });
@@ -118,7 +122,7 @@ export async function saveProduct(tx: Tx, who: Who, x: ProductIn) {
   for (const [i, v] of x.variants.entries()) {
     const was = now.find((n) => n.id === v.id);
     if (v.id && !was) throw new Stop("One of the sizes belongs to another product.");
-    const vals = { size: v.size, colour: v.colour, cost: v.cost, price: v.price, mrp: v.mrp || v.price, wholesale: v.wholesale, reorder: v.reorder, sort: i, active: true, sku: v.sku || was?.sku || skuOf(code, v.colour, v.size, taken), barcode: v.barcode || was?.barcode || codes.shift()! };
+    const vals = { size: v.size, colour: v.colour, cost: v.cost, price: v.price, mrp: v.mrp || v.price, wholesale: v.wholesale, reorder: v.reorder, sort: i, old: !!was?.old && seen.has(keyOf(v)), active: !was?.old || was.stock !== 0, ...(was && was.cost !== v.cost ? { rate: 0 } : {}), sku: v.sku || was?.sku || skuOf(code, v.colour, v.size, taken), barcode: v.barcode || was?.barcode || codes.shift()! };
     if (was) await tx.update(t.variants).set(vals).where(eq(t.variants.id, was.id));
     else {
       const [made] = await tx.insert(t.variants).values({ ...vals, branchId: who.branchId, productId: p.id }).returning({ id: t.variants.id });
@@ -148,17 +152,66 @@ export async function addSize(tx: Tx, who: Who, productId: number, v: { size: st
 
 /** Sizes that a bill has and the product does not have yet. Prices are taken from its other sizes. */
 export async function addSizes(tx: Tx, who: Who, productId: number, colour: string, sizes: string[], cost = 0) {
-  const all = await tx.select().from(t.variants).where(and(eq(t.variants.productId, productId), eq(t.variants.branchId, who.branchId))).orderBy(asc(t.variants.sort));
+  const all = await tx.select().from(t.variants).where(and(eq(t.variants.productId, productId), eq(t.variants.branchId, who.branchId))).orderBy(asc(t.variants.old), asc(t.variants.sort));
   const near = (v: (typeof all)[number]) => v.colour.toLowerCase() === colour.toLowerCase(), base = all.find((v) => near(v) && v.active) ?? all.find((v) => v.active) ?? all[0];
   if (!base) throw new Stop("This product is not there any more.");
   const hue = all.find(near)?.colour ?? colour;
   for (const size of [...new Set(sizes)].slice(0, 40)) {
-    const was = all.find((v) => near(v) && v.size.toLowerCase() === size.toLowerCase());
+    const same = all.filter((v) => near(v) && v.size.toLowerCase() === size.toLowerCase()), was = same.find((v) => v.active && !v.old) ?? same[0];
     // A size that was taken out before comes back
-    if (was) { if (!was.active) await tx.update(t.variants).set({ active: true }).where(eq(t.variants.id, was.id)); continue; }
+    if (was) { if (!was.active || was.old) await tx.update(t.variants).set({ active: true, old: false }).where(eq(t.variants.id, was.id)); continue; }
     await addSize(tx, who, productId, { size, colour: hue, cost: cost || base.cost, price: base.price, mrp: base.mrp, wholesale: base.wholesale, reorder: base.reorder });
   }
   return hue;
+}
+
+/* ---------- One size at more than one price ---------- */
+type Lot = typeof t.variants.$inferSelect;
+/** Every row of the same article, size and colour, the first one first. They stay locked until everything is saved. */
+const lotsOf = (tx: Tx, v: Pick<Lot, "productId" | "size" | "colour">): Promise<Lot[]> =>
+  tx.select().from(t.variants).where(and(eq(t.variants.productId, v.productId), sql`lower(${t.variants.size}) = ${v.size.toLowerCase()}`, sql`lower(${t.variants.colour}) = ${v.colour.toLowerCase()}`)).orderBy(asc(t.variants.id)).for("update");
+/** This row stands for the size from now on. The one that did so until now is what is left of a former price. */
+async function putFirst(tx: Tx, lots: Lot[], id: number) {
+  const was = lots.find((l) => !l.old && l.active && l.id !== id);
+  if (was) await tx.update(t.variants).set({ old: true, reorder: 0, ordered: 0, orderedOn: null, active: sql`${t.variants.stock} <> 0` }).where(eq(t.variants.id, was.id));
+  await tx.update(t.variants).set({ old: false, active: true, ...(was ? { reorder: was.reorder, ordered: was.ordered, orderedOn: was.orderedOn } : {}) }).where(eq(t.variants.id, id));
+}
+export type Deal = { rate: number; cost: number; price: number; mrp?: number; wholesale?: number };
+/**
+ * Where the pieces of a delivery go. At the price of pieces that are here they join them. At another price they get a row, and so
+ * a barcode, of their own, or all pieces get the new price: that is for the shop to say. coming = what this paper has brought so far.
+ */
+export async function lotFor(tx: Tx, who: Who, variantId: number, x: Deal, coming: Map<number, number>, way: Way): Promise<{ id: number; fresh: boolean }> {
+  const [v] = await tx.select().from(t.variants).where(and(eq(t.variants.id, variantId), eq(t.variants.branchId, who.branchId)));
+  if (!v) throw new Stop("One of the products is not there any more. Please search it again.");
+  const lots = (await lotsOf(tx, v)).filter((l) => l.old || l.active || l.id === v.id), here = (l: Lot) => l.stock + (coming.get(l.id) ?? 0);
+  const now = lots.find((l) => !l.old && l.active) ?? lots.find((l) => l.id === v.id)!;
+  // A barcode of long ago, with no piece left, comes back only where every price has its own
+  const same = [now, ...lots.filter((l) => l !== now && (way === "own" || here(l) !== 0)).reverse()].find((l) => samePrice(l, x));
+  if (!same && way === "ask" && lots.some((l) => here(l) > 0)) throw new Stop(askWay, { ask: "prices" });
+  const next = (l: Lot) => ({ cost: x.cost || l.cost, rate: x.rate || l.rate, price: x.price, mrp: Math.max(x.mrp || l.mrp, x.price), wholesale: x.wholesale || l.wholesale });
+  const at = same ?? (way === "own" && here(now) > 0 ? null : now);
+  if (at) {
+    await tx.update(t.variants).set(next(at)).where(eq(t.variants.id, at.id));
+    if (!same && way === "all") for (const l of lots) if (l !== at && here(l) > 0) await tx.update(t.variants).set(next(l)).where(eq(t.variants.id, l.id));
+    await putFirst(tx, lots, at.id);
+    return { id: at.id, fresh: false };
+  }
+  const [p] = await tx.select({ code: t.products.code }).from(t.products).where(eq(t.products.id, now.productId));
+  const taken = await tx.select({ sku: t.variants.sku }).from(t.variants).where(and(eq(t.variants.branchId, who.branchId), sql`lower(${t.variants.sku}) like ${p.code.toLowerCase().replace(/[%_\\]/g, "\\$&") + "%"}`));
+  const [barcode] = await newBarcodes(tx, who.branchId, 1);
+  const [made] = await tx.insert(t.variants).values({ branchId: who.branchId, productId: now.productId, size: now.size, colour: now.colour, sort: now.sort, wholesaleMin: now.wholesaleMin, ...next(now), barcode, sku: skuOf(p.code, now.colour, now.size, new Set(taken.map((o) => o.sku.toLowerCase()))) }).returning({ id: t.variants.id });
+  await putFirst(tx, lots, made.id);
+  return { id: made.id, fresh: true };
+}
+/** A paper was taken back. Where a price came in only with it, the pieces of the price before stand for the size again. */
+export async function stepBack(tx: Tx, ids: number[]) {
+  if (!ids.length) return;
+  const empty = await tx.select().from(t.variants).where(and(inArray(t.variants.id, ids), eq(t.variants.old, false), eq(t.variants.stock, 0), sql`not exists (select 1 from moves m where m.variant_id = variants.id and m.kind not in ('purchase', 'cancel', 'import', 'undo'))`));
+  for (const v of empty) {
+    const lots = await lotsOf(tx, v), before = lots.filter((l) => l.old && l.stock !== 0).at(-1);
+    if (before) await putFirst(tx, lots, before.id);
+  }
 }
 
 export async function removeProduct(tx: Tx, who: Who, id: number) {
@@ -210,7 +263,7 @@ export async function productList(db: DB, branchId: number, x: { q?: string; cat
   return { rows, all: rows[0]?.all ?? 0, page, size };
 }
 export const variantsOfProducts = (db: DB, ids: number[]) =>
-  ids.length ? db.select().from(t.variants).where(and(inArray(t.variants.productId, ids), eq(t.variants.active, true))).orderBy(asc(t.variants.sort), asc(t.variants.id)) : Promise.resolve([] as (typeof t.variants.$inferSelect)[]);
+  ids.length ? db.select().from(t.variants).where(and(inArray(t.variants.productId, ids), eq(t.variants.active, true))).orderBy(asc(t.variants.sort), asc(t.variants.old), asc(t.variants.id)) : Promise.resolve([] as (typeof t.variants.$inferSelect)[]);
 
 /** Is this barcode free in the branch? */
 export async function barcodeFree(tx: Tx, branchId: number, barcode: string, variantId = 0) {

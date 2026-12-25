@@ -24,12 +24,12 @@ export function Pic({ photo, art, hang, className = "", style }: { photo?: numbe
 export const Face = ({ name, style }: { name: string; style?: CSSProperties }) => <span className="face" style={style}>{initials(name)}</span>;
 
 /** back: the page this one belongs to. It gets a way back beside its heading. */
-export function Page({ title, back, tools, top, children }: { title: ReactNode; back?: string; tools?: ReactNode; top?: ReactNode; children: ReactNode }) {
+export function Page({ title, tools, top, children }: { title: ReactNode; tools?: ReactNode; top?: ReactNode; children: ReactNode }) {
   return (
     <main className="screen" data-pace="work">
       <div className="screen-head">
         <MenuButton />
-        {back ? <Back to={back} /> : null}
+        <Back />
         <Patch />
         {typeof title === "string" ? <h1>{title}</h1> : title}
         <div className="tools">{tools}</div>

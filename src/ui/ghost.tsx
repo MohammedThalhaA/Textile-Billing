@@ -12,9 +12,8 @@ import { Back, MenuButton, Patch } from "./side";
  *   in    what the page is made of, from top to bottom
  *   side  how many lines the dark panel on the right has, if there is one. broad: that panel is a wide one.
  *   tools how many buttons stand beside the heading, if not one
- *   back  where its way back leads, if it has one
  */
-type Plan = { name?: ReactNode; up?: string; in: string; side?: number; broad?: boolean; tools?: number; back?: string };
+type Plan = { name?: ReactNode; up?: string; in: string; side?: number; broad?: boolean; tools?: number };
 const plans: Record<string, Plan> = {
   "/dashboard": { name: <>Today in <span className="hot">the shop</span></>, in: "lead news four", tools: 2 },
   "/pos": { in: "find empty rail", side: 5, tools: 2 },
@@ -25,7 +24,7 @@ const plans: Record<string, Plan> = {
   "/cashier": { name: "My cashier", up: "6", in: "card title few", side: 4, tools: 3 },
   "/notifications": { name: "Notifications", in: "tabs notes", tools: 0 },
   "/products": { name: "Product catalogue", in: "find picks rows", tools: 5 },
-  "/products/new": { name: "Add product", back: "/products", in: "card card", side: 7, tools: 0 },
+  "/products/new": { name: "Add product", in: "card card", side: 7, tools: 0 },
   "/products/import": { name: "Import products", in: "drop low title empty", side: 5, tools: 3 },
   "/products/tags": { name: "Price tags", in: "find empty", side: 7, tools: 0 },
   "/categories": { name: "Categories", in: "find rows", side: 6, tools: 2 },
@@ -125,7 +124,7 @@ export function Ghost() {
     <main className={`screen ${pos ? "pos" : ""}`} data-pace="work" aria-busy="true">
       <div className="screen-head">
         <MenuButton />
-        {pos ? <div className="bill-tabs ghost-picks"><Wait h={2.75} w="9rem" r={2} /></div> : <>{plan.back ? <Back to={plan.back} /> : null}<Patch />{plan.name ? <h1>{plan.name}</h1> : <Wait h={2.625} w="min(18rem, 50%)" r={1} />}</>}
+        {pos ? <div className="bill-tabs ghost-picks"><Wait h={2.75} w="9rem" r={2} /></div> : <><Back /><Patch />{plan.name ? <h1>{plan.name}</h1> : <Wait h={2.625} w="min(18rem, 50%)" r={1} />}</>}
         <div className={`tools ${pos ? "wide-only" : ""}`}>{times(plan.tools ?? 1, (i) => <div key={i} className={i > 5 ? "wide-only" : undefined}><Wait h={2.875} w={`${[9, 8, 10, 9, 7.5, 11, 8, 10, 12][i]}rem`} i={i + 2} r={2} /></div>)}</div>
       </div>
       {plan.up ? <div className="stack ghost-up"><Parts list={plan.up} /></div> : null}

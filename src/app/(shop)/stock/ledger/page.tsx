@@ -33,7 +33,7 @@ export default async function Ledger({ searchParams }: { searchParams: Query }) 
             <Btn href="/stock/ledger" line>All products</Btn>
           </div>
         ) : <Find hint="Name, article number or barcode|Name, article or barcode" />}
-        {sizes.length > 1 ? <Picks label="Size" items={[{ name: "All sizes", href: link("/stock/ledger", q, { size: null, page: null }), on: !variantId }, ...sizes.map((s) => ({ name: [s.colour, s.size].filter(Boolean).join(" "), n: s.stock, href: link("/stock/ledger", q, { size: s.id, page: null }), on: s.id === variantId }))]} /> : null}
+        {sizes.length > 1 ? <Picks label="Size" items={[{ name: "All sizes", href: link("/stock/ledger", q, { size: null, page: null }), on: !variantId }, ...sizes.map((s) => ({ name: [s.colour, s.size, s.old ? "old price" : ""].filter(Boolean).join(" "), n: s.stock, href: link("/stock/ledger", q, { size: s.id, page: null }), on: s.id === variantId }))]} /> : null}
         <div className="line-row">
           <Picks label="What" items={[["", "Everything"], ...Object.entries(moveGroups).map(([k, g]) => [k, g.name])].map(([k, name]) => ({ name, href: link("/stock/ledger", q, { kind: k || null, page: null }), on: group === k }))} />
           <Picks label="Time" items={[["30", "30 days"], ["90", "3 months"], ["all", "All"]].map(([k, name]) => ({ name, href: link("/stock/ledger", q, { days: k, page: null }), on: days === k }))} />

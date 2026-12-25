@@ -39,7 +39,8 @@ const month = () => addDays(today(), -29);
 const pace = (db: DB, branchId: number) => db.select({ id: l.variantId, sold: big(sql`${l.qty} - ${l.returned}`).as("sold") }).from(l).innerJoin(b, eq(b.id, l.billId)).where(and(eq(b.branchId, branchId), ne(b.kind, "opening"), gte(b.day, month()))).groupBy(l.variantId).as("pace");
 /** Below the number of the product, or gone within a week at the speed of the last 30 days */
 const low = (s: ReturnType<typeof pace>) => sql<boolean>`((${v.reorder} > 0 and ${v.stock} < ${v.reorder}) or (coalesce(${s.sold}, 0) > 0 and ${v.stock} * 30 <= ${s.sold} * 7))`;
-const on = (branchId: number) => and(eq(v.branchId, branchId), eq(v.active, true), eq(p.active, true));
+// What is left of a former price is not ordered again
+const on = (branchId: number) => and(eq(v.branchId, branchId), eq(v.active, true), eq(v.old, false), eq(p.active, true));
 export async function orderCount(db: DB, branchId: number) {
   const s = pace(db, branchId);
   const [r] = await db.select({ n: sql<number>`count(*)::int` }).from(v).innerJoin(p, eq(p.id, v.productId)).leftJoin(s, eq(s.id, v.id)).where(and(on(branchId), low(s)));

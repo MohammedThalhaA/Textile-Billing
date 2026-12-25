@@ -166,17 +166,19 @@ export function Patch() {
   const path = usePathname(), sign = signs.find(([to]) => path === to || path.startsWith(to + "/"))?.[1];
   return sign ? <span className="patch" aria-hidden="true"><Glyph name={sign} w={2.4} /></span> : null;
 }
-/** Goes to where somebody came from, which is still as they left it. Opened without a page before it, it goes to the page this one belongs to. */
-export function Back({ to }: { to: string }) {
-  const router = useRouter();
+/** Goes to where somebody came from, which is still as they left it. Opened without a page before it, it goes to the page this one belongs to:
+    from /products/12 to /products, and from there to the first page. That one, the dashboard, is the only one without a way back. */
+export function Back() {
+  const router = useRouter(), path = usePathname(), to = path.slice(0, path.lastIndexOf("/")) || "/";
   const before = () => {
     const way = (window as unknown as { navigation?: { currentEntry: { index: number } | null; entries(): { url: string | null }[] } }).navigation;
     return way?.entries()[(way.currentEntry?.index ?? 0) - 1]?.url;
   };
+  if (path === "/dashboard") return null;
   return (
-    <Link href={to} className="btn btn-small btn-line way-back" aria-label="Back" onNavigate={(e) => {
+    <Link href={to} className="btn btn-small btn-line way-back" aria-label="Back" title="Back" onNavigate={(e) => {
       const url = before();
-      if (!url || /\/login\b/.test(url)) return;
+      if (!url || /\/(login|setup)\b/.test(url)) return;
       e.preventDefault();
       router.back();
     }}><Glyph name="left" w={2.6} /><span>Back</span><Going /></Link>

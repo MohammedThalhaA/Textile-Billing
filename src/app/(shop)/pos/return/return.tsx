@@ -122,7 +122,7 @@ export function Return({ bill, piece, buyer, finder, place, offers, set, days, m
         {picked.some((l) => !now[l.id].good) ? <p className="soft">Pieces that cannot be sold again do not go back to the shelf. They stand in the list of damaged goods.</p> : null}
         {canBill && picked.length ? (
           <div className="fields">
-            <div className="part-head"><h3 className="title">Goes out instead</h3>{near.length > 1 ? <div className="sizes">{near.map((s) => <button key={s.id} type="button" className="size" aria-label={`Size ${s.size}`} title={`${s.stock} left`} disabled={s.stock <= 0 && !set.rules.sellZero} aria-pressed={cart.lines.some((l) => l.item?.id === s.id)} onClick={() => add(s)}>{s.size}</button>)}</div> : null}</div>
+            <div className="part-head"><h3 className="title">Goes out instead</h3>{near.length > 1 ? <div className="sizes">{near.map((s) => <button key={s.id} type="button" className="size" aria-label={`Size ${s.size}`} title={`${s.stock} left`} disabled={s.stock <= 0 && !set.rules.sellZero} aria-pressed={cart.lines.some((l) => l.item?.id === s.id)} onClick={() => add(s)}>{s.size}{near.some((o) => o !== s && o.size === s.size) ? ` ${rs(s.price)}` : ""}</button>)}</div> : null}</div>
             <ItemFinder onPick={add} hint="Scan the new piece, or type its name|Scan or type the new piece" />
             {goes ? (
               <div className="sheet">

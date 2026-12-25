@@ -65,7 +65,7 @@ export default async function Products({ searchParams }: { searchParams: Query }
                 <div className="inside-box">
                   <Table cols={["Size", "SKU", "Barcode", ...(profit ? [">Cost"] : []), ">Selling", ">MRP", ">Stock", "Status"]} rows={sizes.map((v) => ({
                     key: v.id,
-                    cells: [<strong key="n">{[v.colour, v.size].filter(Boolean).join(" ") || "One size"}</strong>, v.sku, v.barcode, ...(profit ? [money(v.cost)] : []), money(v.price), money(v.mrp), <strong key="q">{v.stock}</strong>, v.stock <= 0 ? <State is="late">Out</State> : v.stock < v.reorder ? <State is="due">Low</State> : <State>In stock</State>],
+                    cells: [<strong key="n">{[v.colour, v.size].filter(Boolean).join(" ") || "One size"}</strong>, v.sku, v.barcode, ...(profit ? [money(v.cost)] : []), money(v.price), money(v.mrp), <strong key="q">{v.stock}</strong>, v.old ? <State is="off">Old price</State> : v.stock <= 0 ? <State is="late">Out</State> : v.stock < v.reorder ? <State is="due">Low</State> : <State>In stock</State>],
                   }))} />
                   <SizeMatrix sizes={sizes} />
                 </div>

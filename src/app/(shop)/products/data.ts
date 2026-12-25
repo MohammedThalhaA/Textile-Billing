@@ -16,7 +16,7 @@ export async function editorData(db: DB, branchId: number, id: number) {
     brands: [...new Set(brands.map((b) => b.brand).filter(Boolean))], fabrics: [...new Set(brands.map((b) => b.fabric).filter(Boolean))],
     product: p ? {
       id: p.id, name: p.name, code: p.code, categoryId: p.categoryId, subcategoryId: p.subcategoryId, brand: p.brand, fabric: p.fabric, pattern: p.pattern, fit: p.fit, unit: p.unit, description: p.description, offer: p.offer / 100, supplierId: p.supplierId, photoId: p.photoId, art: p.art,
-      rows: sizes.map((v) => ({ id: v.id as number | null, size: v.size, colour: v.colour, sku: v.sku, barcode: v.barcode, cost: plain(v.cost), price: plain(v.price), mrp: plain(v.mrp), wholesale: v.wholesale ? plain(v.wholesale) : "", reorder: String(v.reorder), stock: v.stock })),
+      rows: sizes.map((v) => ({ id: v.id as number | null, size: v.size, colour: v.colour, sku: v.sku, barcode: v.barcode, cost: plain(v.cost), price: plain(v.price), mrp: plain(v.mrp), wholesale: v.wholesale ? plain(v.wholesale) : "", reorder: String(v.reorder), stock: v.stock, old: v.old })),
     } : null,
   };
 }

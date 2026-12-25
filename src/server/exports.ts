@@ -25,7 +25,7 @@ const main = sql<string>`(select c.name from categories c where c.id = products.
 export const productHeads = ["Product Name", "Article", "Category", "Subcategory", "Brand", "Colour", "Size", "Fit", "Fabric", "Pattern", "Barcode", "Qty", "Cost", "Selling Price", "MRP", "Wholesale", "Offer %", "Reorder"];
 const productRows = async ({ db, me, set }: Ask) => {
   const cost = me.role !== "cashier" || set.rules.cashierProfit;
-  const rows = await db.select({ p: t.products, v: t.variants, main, sub }).from(t.variants).innerJoin(t.products, eq(t.products.id, t.variants.productId)).where(and(eq(t.variants.branchId, me.branchId), eq(t.variants.active, true), eq(t.products.active, true))).orderBy(asc(t.products.name), asc(t.products.id), asc(t.variants.sort));
+  const rows = await db.select({ p: t.products, v: t.variants, main, sub }).from(t.variants).innerJoin(t.products, eq(t.products.id, t.variants.productId)).where(and(eq(t.variants.branchId, me.branchId), eq(t.variants.active, true), eq(t.products.active, true))).orderBy(asc(t.products.name), asc(t.products.id), asc(t.variants.sort), asc(t.variants.id));
   return rows.map(({ p, v, main, sub }) => [p.name, p.code, main, sub, p.brand, v.colour, v.size, p.fit, p.fabric, p.pattern, v.barcode, v.stock, cost ? v.cost : null, v.price, v.mrp, v.wholesale || null, p.offer / 100 || null, v.reorder]);
 };
 
@@ -35,9 +35,9 @@ const dayHeads = ["Date", "Bills", "Pieces", "Gross sales", "Discount", "Returns
 const dayRow = (name: string, d: ReturnType<typeof addUp>) => [name, d.bills, d.pieces, d.gross, d.off, d.returns, d.net, d.cost - d.backCost, d.profit];
 
 export const sheets: Record<string, Sheet> = {
-  template: { right: "products.edit", make: async () => [{ name: "Products", heads: productHeads, rows: [
-    ["Sample Oxford shirt", "OX-204", "Shirts", "Formal", "Sample brand", "Sky", "40", "Slim", "Cotton", "Plain", "", 8, 78000, 149900, 179900, 110000, null, 2],
-    ["Sample Oxford shirt", "OX-204", "Shirts", "Formal", "Sample brand", "Sky", "42", "Slim", "Cotton", "Plain", "", 6, 78000, 149900, 179900, 110000, null, 2],
+  template: { right: "products.edit", make: async () => [{ name: "Products", heads: [...productHeads, "Supplier"], rows: [
+    ["Sample Oxford shirt", "OX-204", "Shirts", "Formal", "Sample brand", "Sky", "40", "Slim", "Cotton", "Plain", "", 8, 78000, 149900, 179900, 110000, null, 2, "Sample supplier"],
+    ["Sample Oxford shirt", "OX-204", "Shirts", "Formal", "Sample brand", "Sky", "42", "Slim", "Cotton", "Plain", "", 6, 78000, 149900, 179900, 110000, null, 2, "Sample supplier"],
   ], money: [12, 13, 14, 15] }] },
   // Can be filled in and brought back as it is: what the shop has already is not made twice
   "categories-sample": { right: "products.edit", make: async () => [{ name: "Categories", heads: ["Category Name", "Parent Category", "Status"], rows: [

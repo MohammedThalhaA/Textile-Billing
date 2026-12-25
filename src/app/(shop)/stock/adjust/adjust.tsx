@@ -34,7 +34,7 @@ export function Adjust({ items, children }: { items: Item[]; children: ReactNode
             <div className="sheet"><table>
               <thead><tr><th>Size</th><th>Barcode</th><th className="num">In the system</th><th className="num">{way === "set" ? "Right number" : way === "add" ? "Add" : "Take away"}</th><th className="num">Change</th></tr></thead>
               <tbody>{change.map(({ x, by }) => (
-                <tr key={x.id}><td data-name="Size" data-title=""><strong>{[x.colour, x.size].filter(Boolean).join(" ") || "One size"}</strong></td><td data-name="Barcode">{x.barcode}</td><td className="num" data-name="In the system">{num(x.stock)}</td>
+                <tr key={x.id}><td data-name="Size" data-title=""><strong>{[x.colour, x.size].filter(Boolean).join(" ") || "One size"}</strong>{x.old ? <small> old price</small> : null}</td><td data-name="Barcode">{x.barcode}</td><td className="num" data-name="In the system">{num(x.stock)}</td>
                   <td className="num" data-name="Now"><input className="cell num" style={{ minWidth: 0, width: "5rem" }} inputMode="numeric" aria-label={`${x.colour} ${x.size}`} value={typed[x.id] ?? ""} placeholder={way === "set" ? String(x.stock) : "0"} onFocus={(e) => e.target.select()} onChange={(e) => setTyped({ ...typed, [x.id]: e.target.value.replace(/\D/g, "") })} /></td>
                   <td className="num" data-name="Change"><strong className={by < 0 ? "minus" : ""}>{by > 0 ? "+" : ""}{num(by)}</strong></td></tr>))}</tbody>
             </table></div>
