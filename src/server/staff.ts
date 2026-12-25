@@ -37,9 +37,14 @@ export async function setUp(tx: Tx, x: { shop: string; phone: string; address: s
 }
 
 /** Looks whether name and password fit. Gives back the person. */
+/** A word or an email address */
+export function usernameOk(name: string) {
+  if (!/^[a-z0-9._@+-]{3,}$/i.test(name)) throw new Stop("Username: at least 3 letters or numbers, or your email address. No spaces.", { field: "username" });
+}
 export async function byPassword(db: DB, username: string, password: string) {
   const name = username.trim().toLowerCase();
-  const [u] = await db.select().from(t.users).where(or(eq(sql`lower(${t.users.username})`, name), and(eq(sql`lower(${t.users.email})`, name), isNotNull(t.users.password))));
+  const [u] = await db.select().from(t.users).where(or(eq(sql`lower(${t.users.username})`, name), and(eq(sql`lower(${t.users.email})`, name), isNotNull(t.users.password))))
+    .orderBy(sql`case when lower(${t.users.username}) = ${name} then 0 else 1 end`).limit(1); // a username is unique, an email address in the notes of a person is not
   await guarded(db, `password:${name}`, async () => (await matches(password, u?.password)) && !!u?.active, "Username or password is not right.");
   return u;
 }

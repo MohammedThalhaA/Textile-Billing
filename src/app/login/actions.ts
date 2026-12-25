@@ -8,7 +8,7 @@ import { idOf, phone, read, text, whole, yes, z } from "@/lib/fields";
 import { Stop, type Done } from "@/lib/stop";
 import { db, DEVICE, me, problem, SESSION, setCookie } from "@/server/core";
 import { digest, token } from "@/server/secret";
-import { anyone, byPassword, byPin, guarded, newOwnerPassword, ownPassword, setUp, startSession } from "@/server/staff";
+import { anyone, byPassword, byPin, guarded, newOwnerPassword, ownPassword, setUp, startSession, usernameOk } from "@/server/staff";
 import { addSample } from "@/server/sample";
 
 async function trust(userId: number, branchId: number) {
@@ -107,12 +107,12 @@ export async function setUpShop(form: FormData): Promise<Done> {
       z.object({
         shop: text("Shop name", { need: true, max: 80 }), phone: phone("Phone number"), address: text("Address"), branch: text("Branch name", { need: true, max: 60 }),
         code: text("Short code", { need: true, max: 5 }), counters: whole("Counters", { min: 1, max: 20 }), name: text("Your name", { need: true, max: 60 }),
-        username: text("Username", { need: true, max: 40 }), password: text("Password", { need: true }), again: text("Password", { need: true }), pin: text("PIN"), sample: yes, setup: text("Setup code"),
+        username: text("Username", { need: true, max: 80 }), password: text("Password", { need: true }), again: text("Password", { need: true }), pin: text("PIN"), sample: yes, setup: text("Setup code"),
       }),
       form,
     );
     if (!/^[a-z0-9]+$/i.test(x.code)) throw new Stop("Short code: only letters and numbers.", { field: "code" });
-    if (!/^[a-z0-9._-]{3,}$/i.test(x.username)) throw new Stop("Username: at least 3 letters or numbers, no spaces.", { field: "username" });
+    usernameOk(x.username);
     if (x.password.length < 8) throw new Stop("The password needs at least 8 letters or numbers.", { field: "password" });
     if (x.password !== x.again) throw new Stop("The two passwords are not the same.", { field: "again" });
     if (x.pin && !/^\d{4,6}$/.test(x.pin)) throw new Stop("The PIN needs 4 to 6 numbers.", { field: "pin" });

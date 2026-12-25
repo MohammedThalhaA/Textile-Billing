@@ -7,18 +7,18 @@ import { rights, type Right, type RightTable } from "@/lib/rules";
 import { Stop } from "@/lib/stop";
 import { save } from "@/server/core";
 import { log, writeSettings } from "@/server/shared";
-import { savePerson } from "@/server/staff";
+import { savePerson, usernameOk } from "@/server/staff";
 
 export async function putPerson(form: FormData) {
   return save("users", null, async (tx, who) => {
     const x = read(
       z.object({
-        id: someId, name: text("Full name", { need: true, max: 60 }), username: text("Username", { max: 40 }), phone: phone("Mobile"), email: mail, role: oneOf(["owner", "manager", "cashier", "accountant"], "the work"),
+        id: someId, name: text("Full name", { need: true, max: 60 }), username: text("Username", { max: 80 }), phone: phone("Mobile"), email: mail, role: oneOf(["owner", "manager", "cashier", "accountant"], "the work"),
         branchId: someId, password: text("Password"), pin: text("PIN"), mustChange: yes, bigDiscount: yes, active: yes,
       }),
       form,
     );
-    if (x.username && !/^[a-z0-9._-]{3,}$/i.test(x.username)) throw new Stop("Username: at least 3 letters or numbers, no spaces.", { field: "username" });
+    if (x.username) usernameOk(x.username);
     const p = await savePerson(tx, who, x);
     return { say: `${p.name} is saved.`, go: `/users?id=${p.id}` };
   });

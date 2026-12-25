@@ -16,7 +16,7 @@ export const SetupForm = ({ code }: { code: boolean }) => (
     </Fields></Card>
     <Card title="You, the owner"><Fields>
       <Field label="Your name*" name="name" />
-      <Field label="Username*" name="username" autoComplete="username" autoCapitalize="none" />
+      <Field label="Username or email*" name="username" autoComplete="username" autoCapitalize="none" />
       <Field label="Password*" name="password" type="password" autoComplete="new-password" note="At least 8 letters or numbers" />
       <Field label="Password once more*" name="again" type="password" autoComplete="new-password" />
       <Field label="PIN for the counter" name="pin" type="password" inputMode="numeric" maxLength={6} autoComplete="off" note="4 to 6 numbers. Opens the shop quickly, and allows large discounts." />
