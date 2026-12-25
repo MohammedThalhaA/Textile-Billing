@@ -75,6 +75,9 @@ Fill in these settings at the host. [.env.example](.env.example) lists all of th
 
 Open the address, enter the setup code, the shop and the owner. The tables are made by themselves.
 
+**On Vercel** a deployment only knows the settings that were there when it was made. After adding or changing one, open
+*Deployments*, the newest one, *Redeploy*. The settings have to be ticked for *Production*.
+
 **The next shop** is the same code with another database and another address. Never let two shops share one database. Several
 branches of the same shop belong into one copy: the owner adds them in *Users → Branches and counters*.
 
