@@ -13,7 +13,7 @@ export async function putPerson(form: FormData) {
   return save("users", null, async (tx, who) => {
     const x = read(
       z.object({
-        id: someId, name: text("Full name", { need: true, max: 60 }), username: text("Username", { max: 80 }), phone: phone("Mobile"), email: mail, role: oneOf(["owner", "manager", "cashier", "accountant"], "the work"),
+        id: someId, name: text("Full name", { need: true, max: 60 }), username: text("Username", { max: 80 }), phone: phone("Mobile"), email: mail, role: oneOf(["owner", "manager", "cashier"], "the work"),
         branchId: someId, password: text("Password"), pin: text("PIN"), mustChange: yes, bigDiscount: yes, active: yes,
       }),
       form,
@@ -63,8 +63,8 @@ export async function putCounter(form: FormData) {
 export async function putRights(form: FormData) {
   return save("settings", null, async (tx, who) => {
     if (who.role !== "owner") throw new Stop("Only the owner can change what people may do.");
-    const table: RightTable = { manager: {}, cashier: {}, accountant: {} };
-    for (const r of ["manager", "cashier", "accountant"] as const) for (const k of Object.keys(rights) as Right[]) table[r][k] = form.get(`${r}.${k}`) === "on";
+    const table: RightTable = { manager: {}, cashier: {} };
+    for (const r of ["manager", "cashier"] as const) for (const k of Object.keys(rights) as Right[]) table[r][k] = form.get(`${r}.${k}`) === "on";
     await writeSettings(tx, "rights", table);
     const x = read(z.object({ maxDiscount: percentOf("Discount without a PIN"), maxReturn: paise("Return without a PIN"), belowCost: yes, priceChange: yes, creditPin: yes, cashierProfit: yes }), form);
     await writeSettings(tx, "rules", x);

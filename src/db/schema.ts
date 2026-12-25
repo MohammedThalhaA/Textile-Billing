@@ -54,7 +54,7 @@ export const users = pgTable("users", {
   lastLogin: at("last_login"),
   at: made(),
 }, (t) => [uniqueIndex("user_name").on(sql`lower(${t.username})`)]);
-export type Role = "owner" | "manager" | "cashier" | "accountant";
+export type Role = "owner" | "manager" | "cashier";
 
 export const sessions = pgTable("sessions", {
   id: text("id").primaryKey(),

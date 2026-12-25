@@ -18,12 +18,11 @@ export const rights = {
   users: "Staff and counters",
 } as const;
 export type Right = keyof typeof rights;
-export const roles: Record<Role, string> = { owner: "Owner", manager: "Manager", cashier: "Cashier", accountant: "Accountant" };
+export const roles: Record<Role, string> = { owner: "Owner", manager: "Manager", cashier: "Cashier" };
 export type RightTable = Record<Exclude<Role, "owner">, Partial<Record<Right, boolean>>>;
 export const standardRights: RightTable = {
   manager: Object.fromEntries(Object.keys(rights).map((k) => [k, true])),
   cashier: { bill: true, return: true, products: true, people: true, cash: true },
-  accountant: { products: true, buy: true, cash: true, reports: true },
 };
 
 /* ---------- Parts that a shop can switch off ---------- */

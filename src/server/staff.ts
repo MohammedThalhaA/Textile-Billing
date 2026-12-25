@@ -111,14 +111,14 @@ export async function savePerson(tx: Tx, who: { id: number; role: Role; branchId
   if (x.id && !old) throw new Stop("This person is not there any more.");
   if (who.role !== "owner") {
     // A manager looks after the cashiers of the own branch only
-    if (x.role !== "cashier" || (old && (old.role !== "cashier" || old.branchId !== who.branchId))) throw new Stop("Only the owner can change managers, accountants and owners.");
+    if (x.role !== "cashier" || (old && (old.role !== "cashier" || old.branchId !== who.branchId))) throw new Stop("Only the owner can change managers and owners.");
     x.branchId = who.branchId;
   }
   if (old?.role === "owner" && (x.role !== "owner" || !x.active)) {
     const [r] = await tx.select({ n: count() }).from(t.users).where(and(eq(t.users.role, "owner"), eq(t.users.active, true)));
     if (r.n < 2) throw new Stop("The shop needs at least one owner who can sign in.");
   }
-  if (x.role === "owner" || (x.role === "accountant" && !x.branchId)) x.branchId = null;
+  if (x.role === "owner") x.branchId = null;
   else if (!x.branchId) throw new Stop("Choose the branch.", { field: "branchId" });
   const username = x.username.toLowerCase() || null;
   if (x.password && x.password.length < 8) throw new Stop("The password needs at least 8 letters or numbers.", { field: "password" });

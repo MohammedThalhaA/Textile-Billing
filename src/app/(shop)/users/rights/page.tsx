@@ -12,7 +12,7 @@ export const metadata: Metadata = { title: "What they may do" };
 export default async function Rights() {
   const { me, set, db } = await need("users");
   if (me.role !== "owner") forbidden();
-  const box = (role: "manager" | "cashier" | "accountant", k: Right) => <Switch key={role} name={`${role}.${k}`} defaultChecked={!!set.rights[role][k]} aria-label={`${role}: ${rights[k]}`} />;
+  const box = (role: "manager" | "cashier", k: Right) => <Switch key={role} name={`${role}.${k}`} defaultChecked={!!set.rights[role][k]} aria-label={`${role}: ${rights[k]}`} />;
   return (
     <Page title="User management" top={<UserTabs db={db} me={me} at="rights" />}>
       <Form action={putRights} className="">
@@ -33,8 +33,8 @@ export default async function Rights() {
             <Note icon="user">A cashier sees only four things in the side dashboard: POS Counter, My Cashier, Recent Bills and Day Closing.</Note>
           </Panel>
         }>
-          <Table cols={["What they may do", "Owner", "Manager", "Cashier", "Accountant"]} rows={(Object.keys(rights) as Right[]).map((k) => ({
-            key: k, cells: [<strong key="n">{rights[k]}</strong>, <span key="o" className="yes"><Icon name="check" /></span>, box("manager", k), box("cashier", k), box("accountant", k)],
+          <Table cols={["What they may do", "Owner", "Manager", "Cashier"]} rows={(Object.keys(rights) as Right[]).map((k) => ({
+            key: k, cells: [<strong key="n">{rights[k]}</strong>, <span key="o" className="yes"><Icon name="check" /></span>, box("manager", k), box("cashier", k)],
           }))} />
         </Desk>
       </Form>

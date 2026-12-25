@@ -12,7 +12,6 @@ export async function UserTabs({ db, me, at }: { db: DB; me: Me; at: string }) {
     <Tabs items={[
       ...(me.role === "owner" ? [tab("Everyone", "all", "/users", rows.reduce((a, x) => a + x.n, 0)), tab("Managers", "manager", "/users?tab=manager", n("manager"))] : []),
       tab("Cashiers", "cashier", "/users?tab=cashier", n("cashier")),
-      ...(me.role === "owner" ? [tab("Accountants", "accountant", "/users?tab=accountant", n("accountant"))] : []),
       tab("Branches and counters", "branches", "/users/branches"),
       ...(me.role === "owner" ? [tab("What they may do", "rights", "/users/rights")] : []),
     ]} />

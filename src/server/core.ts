@@ -14,7 +14,7 @@ import { managerPin } from "./staff";
 export type Me = {
   id: number;
   name: string;
-  role: "owner" | "manager" | "cashier" | "accountant";
+  role: "owner" | "manager" | "cashier";
   bigDiscount: boolean;
   branchId: number;
   branch: { id: number; name: string; code: string };
