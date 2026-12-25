@@ -1,0 +1,745 @@
+@layer base {
+  :root {
+    --out: cubic-bezier(0.16, 1, 0.3, 1);
+    --pop: cubic-bezier(0.34, 1.5, 0.64, 1);
+    interpolate-size: allow-keywords;
+  }
+  [tabindex="-1"]:focus {
+    outline: none;
+  }
+}
+
+/* ---------- Buttons ---------- */
+@layer components {
+  /* Flat and clean. On hover a second colour spreads from the point where the pointer came in. */
+  .btn {
+    --fill: var(--color-ink);
+    --on-fill: #fff;
+    position: relative;
+    isolation: isolate;
+    overflow: hidden;
+    transition:
+      color 0.3s,
+      scale 0.3s var(--out);
+  }
+  .btn::before {
+    content: "";
+    position: absolute;
+    z-index: -1;
+    left: var(--mx, 50%);
+    top: var(--my, 100%);
+    width: 240%;
+    aspect-ratio: 1;
+    border-radius: 50%;
+    background: var(--fill);
+    translate: -50% -50%;
+    scale: 0;
+    transition: scale 0.55s cubic-bezier(0.3, 0, 0.2, 1);
+  }
+  .dark .btn {
+    --fill: #fff;
+    --on-fill: var(--color-ink);
+  }
+  @media (hover: hover) {
+    .btn:hover {
+      color: var(--on-fill);
+    }
+    .btn:hover::before {
+      scale: 1;
+    }
+  }
+  .btn:active {
+    scale: 0.97;
+  }
+
+  /* The arrow flies out of the corner and a new one comes in */
+  .btn svg,
+  .go svg {
+    overflow: hidden;
+  }
+  .btn:hover svg > *,
+  a:hover .go svg > *,
+  a:focus-visible .go svg > * {
+    animation: fly 0.5s var(--out);
+  }
+  a:hover .go svg {
+    transform: none;
+  }
+
+  .arrow {
+    transition:
+      background-color 0.25s,
+      scale 0.35s var(--pop);
+  }
+  .arrow:hover {
+    scale: 1.1;
+  }
+  .arrow:active {
+    scale: 0.92;
+    transition-duration: 0.08s;
+  }
+  .arrow svg {
+    transition: translate 0.35s var(--out);
+  }
+  .arrow:hover svg {
+    translate: -0.1875rem 0;
+  }
+  .arrow.next:hover svg {
+    translate: 0.1875rem 0;
+  }
+  .pick {
+    transition:
+      background-color 0.25s,
+      color 0.25s,
+      scale 0.25s var(--out);
+  }
+  .pick:active {
+    scale: 0.96;
+  }
+
+  /* ---------- Top bar ---------- */
+  .bar {
+    position: sticky;
+    top: 0.75rem;
+    background: linear-gradient(#20232f, #0b0c12 72%);
+    box-shadow:
+      inset 0 1px 0 #ffffff33,
+      0 0 0 1px #ffffff1a,
+      0 0.3125rem 0 #000,
+      0 1.5rem 2rem -1.125rem #0d0f16a6;
+    transition:
+      margin 0.8s var(--out),
+      background-color 0.4s;
+  }
+  .bar .cta {
+    transition:
+      background-color 0.3s,
+      scale 0.3s var(--out);
+  }
+  .bar .cta:active {
+    scale: 0.97;
+  }
+  /* Each word in the bar is one side of a block that turns */
+  .flip {
+    display: block;
+    position: relative;
+    line-height: 1.5;
+    transform-style: preserve-3d;
+    transform: translateZ(-0.75em);
+    transition: transform 0.55s var(--out);
+  }
+  .bar li {
+    perspective: 24rem;
+  }
+  .flip > span,
+  .flip::after {
+    display: block;
+    backface-visibility: hidden;
+  }
+  .flip > span {
+    transform: translateZ(0.75em);
+  }
+  .flip::after {
+    content: attr(data-word);
+    content: attr(data-word) / "";
+    position: absolute;
+    inset: 0;
+    color: var(--color-orange);
+    transform: rotateX(-90deg) translateZ(0.75em);
+  }
+  a:hover > .flip,
+  a:focus-visible > .flip {
+    transform: translateZ(-0.75em) rotateX(90deg);
+  }
+
+  /* ---------- 3D cards ---------- */
+  [data-tilt] {
+    --turn: 9deg;
+    transform: perspective(64rem) rotateX(calc(var(--rx, 0) * var(--turn) * -1))
+      rotateY(calc(var(--ry, 0) * var(--turn)));
+    transform-style: preserve-3d;
+  }
+  [data-tilt]::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: 3;
+    border-radius: inherit;
+    pointer-events: none;
+    opacity: 0;
+    background: radial-gradient(22rem circle at var(--mx, 50%) var(--my, 50%), #ffffff4d, #fff0 70%);
+    transition: opacity 0.4s;
+  }
+  [data-tilt]:hover::after {
+    opacity: 1;
+  }
+
+  .service {
+    transition:
+      background-color 0.35s,
+      color 0.35s,
+      box-shadow 0.5s var(--out);
+  }
+  .service > * {
+    transition: translate 0.6s var(--out);
+  }
+  .service:hover {
+    box-shadow: 0 2.5rem 3rem -1.5rem #000000b3;
+  }
+  .service:hover h3 {
+    translate: 0 0 2.5rem;
+  }
+  .service:hover > i:nth-of-type(1) {
+    translate: 0 -0.75rem 0.75rem;
+  }
+  .service:hover > i:nth-of-type(2) {
+    translate: 0 -0.375rem 1.5rem;
+  }
+  .service:hover .notch {
+    translate: 0 0.25rem 2.25rem;
+  }
+  .notch > img {
+    transition: scale 0.8s var(--out);
+  }
+  .service .notch > img {
+    transform-origin: left top;
+  }
+  .service:hover .notch > img,
+  .photo-card a:hover .notch > img {
+    scale: 1.07;
+  }
+  .photo-card a:hover .notch > img {
+    translate: calc(var(--ry, 0) * -0.75rem) calc(var(--rx, 0) * -0.625rem);
+  }
+  .photo-card h3 {
+    transition: color 0.25s;
+  }
+  .photo-card a:hover :is(h2, h3) {
+    color: var(--color-orange);
+  }
+
+  .badge svg {
+    transition: rotate 0.8s var(--out);
+  }
+  .badge:hover svg {
+    rotate: y 360deg;
+  }
+
+  /* Room above and below, so a bent picture keeps its round corners */
+  .shots {
+    padding-block: 1.25rem;
+    margin-block: 0.625rem -1.25rem;
+  }
+  .shot {
+    border-radius: inherit;
+  }
+  .vow {
+    transition:
+      opacity 0.6s,
+      transform 0.7s var(--out);
+  }
+  .vow[data-side="left"] {
+    transform: perspective(70rem) rotateY(-26deg) scale(0.93);
+  }
+  .vow[data-side="right"] {
+    transform: perspective(70rem) rotateY(26deg) scale(0.93);
+  }
+  .vow[data-on="true"] {
+    background: linear-gradient(#343948, var(--color-ink-2));
+    box-shadow:
+      inset 0 1px 0 #ffffff2e,
+      0 0.5rem 0 #14161f;
+  }
+
+  .field {
+    transition:
+      border-color 0.25s,
+      box-shadow 0.25s;
+  }
+
+  /* Answers open smoothly in browsers that can do it */
+  .ask::details-content {
+    block-size: 0;
+    overflow: clip;
+    transition:
+      block-size 0.45s var(--out),
+      content-visibility 0.45s allow-discrete;
+  }
+  .ask[open]::details-content {
+    block-size: auto;
+  }
+  .ask summary {
+    transition: color 0.2s;
+  }
+  .ask summary:hover {
+    color: var(--color-orange-deep);
+  }
+  .ask summary svg {
+    transition: transform 0.45s var(--pop);
+  }
+
+  .w {
+    display: inline-block;
+    clip-path: inset(-0.1em -0.12em -0.22em);
+  }
+  .w > span {
+    display: inline-block;
+    transform-origin: 50% 100%;
+  }
+
+  @media (min-width: 50rem) {
+    [data-scrolled] .bar {
+      margin-inline: max(var(--pad), calc((100vw - 64rem) / 2));
+    }
+    .bar {
+      font-size: 1.15rem;
+    }
+    .shots {
+      margin-top: 1.875rem;
+    }
+    .chip,
+    .motion {
+      font-size: 1.1rem;
+    }
+    .meta {
+      font-size: 1.15rem;
+    }
+  }
+}
+
+/* ---------- Movement ---------- */
+@layer components {
+  @media screen {
+    html[data-motion="on"] {
+      /* Waiting to be scrolled to */
+      [data-in="soft"]:not([data-seen], [data-now]),
+      [data-in="rise"]:not([data-seen], [data-now]),
+      [data-in="curtain"]:not([data-seen], [data-now]),
+      [data-in="list"]:not([data-seen]) > *,
+      [data-in="words"]:not([data-seen], [data-now]) .w > span,
+      [data-in="card"]:not([data-seen]) > *,
+      .steps > li:not([data-seen]) > * {
+        opacity: 0;
+      }
+
+      /* Words flip up */
+      [data-in="words"]:is([data-seen], [data-now]) .w > span {
+        animation: word 0.95s var(--out) backwards;
+        animation-delay: calc(var(--i) * 65ms + var(--wait, 0ms));
+      }
+      [data-in="soft"]:is([data-seen], [data-now]) {
+        animation: soft 0.9s var(--out) backwards;
+        animation-delay: var(--wait, 0.12s);
+      }
+      [data-in="list"][data-seen] > * {
+        animation: soft 0.8s var(--out) backwards;
+      }
+      [data-in="list"] > :nth-child(2) {
+        animation-delay: 80ms;
+      }
+      [data-in="list"] > :nth-child(3) {
+        animation-delay: 160ms;
+      }
+      [data-in="list"] > :nth-child(4) {
+        animation-delay: 240ms;
+      }
+      [data-in="list"] > :nth-child(5) {
+        animation-delay: 320ms;
+      }
+      [data-in="list"] > :nth-child(n + 6) {
+        animation-delay: 400ms;
+      }
+
+      /* Cards stand up from lying flat */
+      [data-in="rise"][data-seen] {
+        animation: rise 1.15s var(--out) backwards;
+        animation-delay: calc(var(--i, 0) * 110ms);
+      }
+      /* Pictures are uncovered from the bottom */
+      [data-in="curtain"][data-seen] {
+        animation: curtain 1.15s var(--out) backwards;
+      }
+      .photo-card[data-seen] .notch {
+        animation: curtain 1.15s var(--out) backwards;
+        animation-delay: calc(var(--i, 0) * 120ms);
+      }
+      .photo-card[data-seen] .notch > img {
+        animation: settle 1.5s var(--out) backwards;
+        animation-delay: calc(var(--i, 0) * 120ms);
+      }
+      .photo-card[data-seen] :is(.chip, h2, h3, .meta) {
+        animation: soft 0.8s var(--out) backwards;
+        animation-delay: calc(var(--i, 0) * 120ms + 0.35s);
+      }
+
+      /* Steps: the two sides meet at the line, and the line fills with scrolling */
+      .steps > li[data-seen] > div {
+        animation: from-right 1s var(--out) backwards;
+      }
+      .steps > li[data-seen] > div:first-child {
+        animation-name: from-left;
+      }
+      .steps > li[data-seen] > em {
+        animation: grow 0.7s var(--pop) backwards;
+      }
+      .steps em {
+        rotate: calc(var(--p, 0) * 540deg);
+      }
+      .steps li:not(:last-child)::after {
+        content: "";
+        position: absolute;
+        left: 1.0625rem;
+        top: 2.25rem;
+        bottom: 0;
+        width: 2px;
+        background: var(--color-orange);
+        transform-origin: top;
+        transform: scaleY(clamp(0, var(--p, 0) * 3.6 - var(--i), 1));
+      }
+      .read > span {
+        opacity: clamp(0.2, var(--p, 0) * (var(--n) + 5) - var(--i), 1);
+      }
+      .shot {
+        transform: perspective(80rem) rotateY(calc(var(--o, 0) * 17deg));
+      }
+
+      /* First screen, once when the page opens */
+      .bar {
+        animation: drop 1.1s var(--out) backwards;
+      }
+      .hero {
+        --wait: 0.15s;
+      }
+      .hello {
+        translate: calc(var(--px, 0) * 0.625rem) calc(var(--py, 0) * 0.375rem);
+        animation: hello 0.8s var(--pop) 0.35s backwards;
+      }
+      .hero h1 {
+        translate: 0 calc(var(--p, 0) * 5rem);
+        opacity: calc(1 - var(--p, 0) * 1.3);
+      }
+      .disc {
+        translate: calc(var(--px, 0) * -0.5rem) 0;
+        animation: grow 1.2s var(--out) 0.1s backwards;
+      }
+      .hero .sub {
+        animation: soft 0.9s var(--out) 0.6s backwards;
+      }
+      .pair {
+        animation: pair-in 0.9s var(--pop) 0.95s backwards;
+      }
+      .hero .motion {
+        animation: soft 0.9s var(--out) 1.3s backwards;
+      }
+      .side {
+        translate: calc(var(--px, 0) * 0.5rem) calc(var(--py, 0) * 0.375rem);
+        animation: from-left 1s var(--out) 0.85s backwards;
+      }
+      .side.right {
+        animation-name: from-right;
+      }
+      .draw path {
+        stroke-dasharray: 1;
+        animation: draw 0.9s ease-in-out 1.4s backwards;
+      }
+    }
+  }
+
+  @media screen and (min-width: 50rem) {
+    html[data-motion="on"] {
+      .steps li:not(:last-child)::after {
+        left: 50%;
+        top: 2.875rem;
+      }
+      /* The four badges roll along the edge of the disc into their places */
+      .badge {
+        translate: calc(var(--px, 0) * -0.875rem) calc(var(--py, 0) * -0.625rem);
+        animation: roll 1.3s var(--out) 0.55s backwards;
+      }
+    }
+  }
+}
+
+/* ---------- Phone menu: the round button grows until it is the whole screen ---------- */
+@layer components {
+  .menu-button {
+    transition: scale 0.25s var(--out);
+  }
+  .menu-button:active {
+    scale: 0.88;
+  }
+  @media screen {
+    html[data-motion="on"] {
+      .menu-button i {
+        transition: transform 0.5s var(--out);
+      }
+      .menu {
+        --at: calc(100% - 2.8125rem) 2.875rem;
+        clip-path: circle(1.4375rem at var(--at));
+        transition:
+          clip-path 0.45s cubic-bezier(0.5, 0, 0.2, 1),
+          visibility 0s 0.45s;
+      }
+      .menu[data-open] {
+        clip-path: circle(143% at var(--at));
+        transition:
+          clip-path 0.65s cubic-bezier(0.55, 0, 0.15, 1),
+          visibility 0s;
+      }
+      .menu li,
+      .menu-cta {
+        opacity: 0;
+        transition: opacity 0.2s;
+      }
+      .menu[data-open] :is(li, .menu-cta) {
+        opacity: 1;
+        transition: none;
+      }
+      .menu[data-open] li {
+        animation: menu-word 0.7s var(--out) calc(0.2s + var(--i) * 60ms) backwards;
+      }
+      .menu[data-open] .menu-cta {
+        animation: menu-cta 0.6s var(--out) 0.55s backwards;
+      }
+      .menu[data-open] li a[aria-current]::after {
+        animation: menu-gear 7s linear infinite;
+      }
+      &[data-menu] .strip ul {
+        animation-play-state: paused;
+      }
+    }
+  }
+}
+
+@keyframes menu-word {
+  from {
+    opacity: 0;
+    transform: translateY(3.25rem) rotate(7deg);
+  }
+}
+@keyframes menu-cta {
+  from {
+    opacity: 0;
+    transform: translateY(2.5rem);
+  }
+}
+@keyframes menu-gear {
+  to {
+    transform: rotate(1turn);
+  }
+}
+
+/* ---------- Phones, tablets and narrow windows ---------- */
+/* The same movements, made only of moving and fading, which phones do without effort */
+@layer components {
+  @media screen and (pointer: coarse), screen and (max-width: 49.99rem) {
+    [data-tilt] {
+      transform: none;
+      transform-style: flat;
+    }
+    [data-tilt]::after {
+      display: none;
+    }
+    .w {
+      clip-path: none;
+    }
+    .vow:is([data-side="left"], [data-side="right"]) {
+      transform: scale(0.95);
+    }
+    html[data-motion="on"] {
+      [data-in="words"]:is([data-seen], [data-now]) .w > span {
+        animation-name: word-light;
+        animation-duration: 0.7s;
+      }
+      [data-in="rise"][data-seen] {
+        animation-name: rise-light;
+        animation-duration: 0.8s;
+      }
+      [data-in="curtain"][data-seen],
+      .photo-card[data-seen] .notch {
+        animation-name: rise-light;
+        animation-duration: 0.8s;
+      }
+      .photo-card[data-seen] .notch > img {
+        animation: none;
+      }
+      .bar {
+        animation-name: drop-light;
+      }
+      .shot {
+        transform: none;
+      }
+      .steps em {
+        rotate: none;
+      }
+    }
+  }
+}
+
+@keyframes word-light {
+  from {
+    opacity: 0;
+    transform: translateY(65%);
+  }
+}
+@keyframes rise-light {
+  from {
+    opacity: 0;
+    transform: translateY(3rem) scale(0.96);
+  }
+}
+@keyframes drop-light {
+  from {
+    transform: translateY(-7rem);
+  }
+}
+
+@property --back {
+  syntax: "<angle>";
+  inherits: false;
+  initial-value: 0deg;
+}
+
+@keyframes word {
+  from {
+    opacity: 0;
+    transform: perspective(28rem) translateY(105%) rotateX(-80deg);
+  }
+}
+@keyframes soft {
+  from {
+    opacity: 0;
+    translate: 0 1.75rem;
+  }
+}
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: perspective(64rem) translateY(9rem) rotateX(-48deg) scale(0.92);
+  }
+}
+@keyframes curtain {
+  from {
+    clip-path: inset(100% 0 0 0 round 3rem);
+  }
+  to {
+    clip-path: inset(0 0 0 0 round 0rem);
+  }
+}
+@keyframes settle {
+  from {
+    scale: 1.4;
+  }
+}
+@keyframes grow {
+  from {
+    scale: 0;
+  }
+}
+@keyframes from-left {
+  from {
+    opacity: 0;
+    translate: -4rem 0;
+  }
+}
+@keyframes from-right {
+  from {
+    opacity: 0;
+    translate: 4rem 0;
+  }
+}
+@keyframes drop {
+  from {
+    transform: perspective(50rem) translateY(-9rem) rotateX(75deg);
+  }
+}
+@keyframes hello {
+  from {
+    opacity: 0;
+    transform: scale(0.3) rotate(-24deg);
+  }
+}
+@keyframes pair-in {
+  from {
+    opacity: 0;
+    transform: translateX(-50%) translateY(3.5rem) scale(0.7);
+  }
+}
+@keyframes roll {
+  from {
+    --back: -75deg;
+    scale: 0;
+  }
+}
+@keyframes draw {
+  from {
+    stroke-dashoffset: 1;
+  }
+}
+@keyframes fly {
+  0% {
+    transform: none;
+  }
+  45% {
+    transform: translate(24px, -24px);
+    opacity: 1;
+  }
+  46% {
+    transform: translate(24px, -24px);
+    opacity: 0;
+  }
+  47% {
+    transform: translate(-24px, 24px);
+    opacity: 0;
+  }
+  48% {
+    opacity: 1;
+  }
+}
+
+@layer components {
+  @media screen {
+    html[data-motion="on"] {
+      .gear {
+        animation: menu-gear 1.6s linear infinite;
+      }
+      .toast {
+        animation: hello 0.8s var(--pop) 0.35s backwards;
+      }
+      .say {
+        animation: say 0.5s var(--pop) backwards;
+      }
+      .photo-card[data-seen] .card-buttons {
+        animation: soft 0.8s var(--out) backwards;
+        animation-delay: calc(var(--i, 0) * 120ms + 0.45s);
+      }
+      /* Here the picture is inside the link, so the link itself holds still */
+      .dialog[open] {
+        animation: ask-in 0.6s var(--out);
+      }
+      .dialog[open]::backdrop {
+        animation: fade-in 0.3s;
+      }
+      .photo-box .notch > img {
+        animation: settle 1.1s var(--out);
+      }
+    }
+  }
+}
+@keyframes say {
+  from {
+    opacity: 0;
+    transform: translateY(1.5rem) scale(0.5);
+  }
+}
+@keyframes ask-in {
+  from {
+    opacity: 0;
+    transform: perspective(64rem) translateY(6rem) rotateX(-30deg) scale(0.92);
+  }
+}
+@keyframes fade-in {
+  from {
+    opacity: 0;
+  }
+}

@@ -1,0 +1,502 @@
+/*
+ * One look for every card: white on an even grey ground, one fine line, one soft shadow, one corner. The main figure of a page is orange,
+ * the part that works is dark, both of them plain. No thick edges, no patterns, no dashed lines, and nothing leans: the owner turned that down.
+ * What is alive are the figures: numbers run in, lines and columns grow, what is chosen slides to its place, and a card comes up a little
+ * under the pointer. Buttons and fields stay flat.
+ * ".ground" is what everything lies on: the shop with its menu, the sign-in, the screen for the customer, the bill on a phone.
+ */
+:root {
+  /* The ground, what is quiet on a white card, what is orange but quiet, and columns that are not the one meant */
+  --even: #eff1f5;
+  --quiet: #f1f2f6;
+  --tint: #fff0ea;
+  --pale: #d8dce6;
+  --corner: 1.875rem;
+  --apart: 1.125rem;
+  --shade: 0 0 0 1px rgb(27 30 41 / 0.05), 0 1px 2px rgb(27 30 41 / 0.04), 0 1.125rem 1.75rem -1.25rem rgb(27 30 41 / 0.16);
+  --shade-up: 0 0 0 1px rgb(27 30 41 / 0.05), 0 2px 4px rgb(27 30 41 / 0.05), 0 1.75rem 2.25rem -1.375rem rgb(27 30 41 / 0.28);
+}
+
+/* ---------- The ground ---------- */
+body:has(> .ground) { background: var(--even); }
+/* A panel comes in from the side: no scroll bar may show up for it */
+.ground { background: none; overflow-x: clip; }
+.ground .field { background: #fff; }
+/* What is quiet on a white card is white on the ground */
+.ground > main { --color-mist: #fff; }
+.ground > main :is(.card, .sheet, .job, .field, .options, .dark, .inside, dialog, .tray) { --color-mist: var(--quiet); }
+/* All cards stand equally far apart */
+.ground .tiles + .desk { margin-top: var(--apart); }
+.ground .after-tiles { margin-block: var(--apart); }
+.ground :is(.stack, .cols, .desk, .jobs, .fields.gap) { gap: var(--apart); }
+
+/* ---------- Cards ---------- */
+.ground .card, .ground .sheet { border-color: #0000; border-radius: var(--corner); background: #fff; box-shadow: var(--shade); }
+.ground .card { position: relative; transition: box-shadow 0.35s var(--out), translate 0.35s var(--out); }
+.ground .card .card, .ground .card .sheet, .ground .dark .sheet { border-color: var(--color-line); border-radius: 1.5rem; box-shadow: none; }
+.cols.three .card > header { flex-wrap: nowrap; }
+@media (hover: hover) and (min-width: 50rem) {
+  .ground .card:not(.card .card, .window, :has(input, select, textarea, .sheet)):hover { translate: 0 -0.125rem; box-shadow: var(--shade-up); }
+}
+.ground :is(.panel, .dash-box), .setup-side, .customer aside { background: var(--color-ink); }
+.ground .panel { border-radius: var(--corner); }
+
+/* ---------- Figures: a sign, a name, a number ---------- */
+/* The names, the numbers and the small lines of one row stand level, however long a name is */
+.ground .tiles { gap: 0 var(--apart); margin-bottom: calc(var(--apart) * -1); }
+.ground .tile { position: relative; grid-row: span 3; grid-template-rows: subgrid; gap: 0; align-content: start; margin-bottom: var(--apart); padding: 1.25rem 1.375rem; border-radius: var(--corner); background: #fff; box-shadow: var(--shade); transition: box-shadow 0.35s var(--out), translate 0.35s var(--out); }
+.ground .tile dt { display: flex; flex-direction: row-reverse; align-items: center; justify-content: space-between; gap: 0.625rem; min-height: 2.875rem; color: var(--color-soft); line-height: 1.2; }
+.tile-icon { display: grid; flex: none; place-items: center; width: 2.5rem; height: 2.5rem; border-radius: 0.875rem; background: var(--tint); color: var(--color-orange); transition: background-color 0.3s, color 0.3s; }
+.tile-icon svg { width: 1.375rem; }
+.ground .tile dd { container-type: inline-size; margin-top: 0.25rem; }
+.tile dd b { display: block; font-size: min(2.125rem, calc((100cqi - 0.25rem) / (var(--len, 1) * 0.56))); font-weight: inherit; line-height: 1.2; white-space: nowrap; }
+.ground .tile small { margin-top: 0.25rem; }
+.ground .tile.hot-tile { background: var(--color-orange); box-shadow: 0 1.125rem 1.75rem -1.25rem rgb(214 49 9 / 0.6); }
+.ground .hot-tile dt { color: #fff; }
+.hot-tile .tile-icon { background: #fff; }
+.ground .hot-tile small { font-weight: 500; }
+.ground .tile a.open { color: inherit; }
+.ground .tile a.open::after { border-radius: var(--corner); }
+@media (hover: hover) and (min-width: 50rem) {
+  .ground .tile:hover { translate: 0 -0.1875rem; box-shadow: var(--shade-up); }
+  .ground .tile.hot-tile:hover { box-shadow: 0 1.5rem 2rem -1.25rem rgb(214 49 9 / 0.75); }
+  .tile:not(.hot-tile):hover .tile-icon { background: var(--color-orange); color: #fff; }
+}
+.ground .tile:has(a.open):active { scale: 0.985; }
+
+/* The dashboard: the sign stands above the name, and beside it the last days */
+@media (min-width: 62rem) { .ground .tiles-lead { grid-template-columns: repeat(calc(var(--n) - 1), minmax(0, 1fr)); } }
+@media (min-width: 75rem) { .ground .tiles-lead { grid-template-columns: minmax(0, 1.95fr) repeat(calc(var(--n) - 1), minmax(0, 1fr)); } }
+@media (max-width: 74.99rem) { .ground .tiles-lead > :first-child { grid-column: 1 / -1; } }
+@media (max-width: 61.99rem) { .ground .tiles-lead > :nth-child(6):last-child { grid-column: 1 / -1; } }
+.ground .tiles-lead > .tile { padding: 1.375rem 1.5rem; }
+.ground .tiles-lead dt { flex-direction: column; align-items: flex-start; justify-content: flex-start; gap: 1.125rem; }
+.tiles-lead .tile-icon { width: 2.75rem; height: 2.75rem; border-radius: 1rem; }
+.tiles-lead .tile-icon svg { width: 1.5rem; }
+.ground .tiles-lead dd { margin-top: 0.125rem; }
+.week { position: absolute; right: 1.5rem; top: 1.6875rem; display: flex; align-items: flex-end; gap: 0.25rem; width: min(4.5rem, 40%); height: 2.125rem; }
+.week i { flex: 1; height: max(0.25rem, calc(var(--h) * 1%)); border-radius: 0.25rem; background: var(--pale); transition: height 0.6s var(--out); }
+.week i:last-child { background: var(--color-orange); }
+.ground .tiles-lead > .hot-tile { grid-template-rows: auto 1fr auto; }
+.ground .tiles-lead > .hot-tile dt { flex-direction: row; align-items: center; gap: 0.75rem; font-size: 1.125rem; }
+.ground .tiles-lead > .hot-tile dd { align-self: center; margin-top: 0.375rem; }
+.tiles-lead > .hot-tile dd b { font-size: min(3.125rem, calc(52cqi / (var(--len, 1) * 0.56))); line-height: 1.1; }
+.ground .tiles-lead > .hot-tile small { max-width: 10.75rem; margin-top: 0.375rem; line-height: 1.4; }
+.tile small b { margin-right: 0.0625rem; font-weight: 700; white-space: nowrap; }
+.tile small b svg { display: inline-block; width: 1rem; margin-right: 0.125rem; vertical-align: -0.125em; }
+/* Today climbs until now. The fine line is the day before. */
+.day-line { position: absolute; right: 1.5rem; top: 2.125rem; bottom: 1.75rem; width: min(46% - 1.5rem, 100% - 14.25rem); }
+.day-line svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.day-line path { fill: none; stroke: #fff; stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; vector-effect: non-scaling-stroke; }
+.day-line .before { stroke-width: 2; stroke-opacity: 0.55; }
+.day-line .under { mask: linear-gradient(90deg, #0000, #000 35% 60%, #0000 95%), linear-gradient(#000, #0000); mask-composite: intersect; }
+.day-line .under path { fill: #ffffff52; stroke: none; }
+.day-line em { position: absolute; right: 0; padding-top: 0.5rem; color: #fff; font: 500 0.875rem/1 var(--font-body); letter-spacing: 0; }
+.day-line > i { position: absolute; width: 0.875rem; height: 0.875rem; margin: -0.4375rem; border-radius: 50%; background: #fff; box-shadow: 0 0 0 0.375rem #ffffff40; }
+.day-line > i::after { content: ""; position: absolute; inset: 0; border-radius: inherit; background: inherit; opacity: 0; }
+html[data-motion="on"] {
+  .week i { animation: day-up 0.6s var(--out) calc(var(--i) * 35ms + 0.2s) backwards; transform-origin: bottom; }
+  .day-line > svg { animation: drawn 1.1s cubic-bezier(0.5, 0, 0.2, 1) 0.25s backwards; }
+  .day-line > i { animation: hello 0.5s var(--pop) 1.15s backwards; }
+  .day-line > i::after { animation: beat 2.4s ease-out 1.8s infinite; }
+  .day-line > em { animation: seen 0.5s 1.1s backwards; }
+}
+@keyframes drawn { from { clip-path: inset(-20% 100% -20% -5%); } to { clip-path: inset(-20% -5% -20% -5%); } }
+@keyframes seen { from { opacity: 0; } }
+/* Open and up to date: a small light breathes beside the time */
+.live { display: inline-flex; align-items: center; gap: 0.5rem; min-width: 5.75rem; padding-inline: 0.25rem; font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.live i { position: relative; width: 0.625rem; height: 0.625rem; border-radius: 50%; background: var(--color-orange); }
+.live i::after { content: ""; position: absolute; inset: 0; border-radius: inherit; background: inherit; opacity: 0; }
+html[data-motion="on"] .live i::after { animation: beat 2.4s ease-out infinite; }
+@keyframes beat { 0% { opacity: 0.6; transform: none; } 70%, 100% { opacity: 0; transform: scale(3.2); } }
+@media (max-width: 49.99rem) { .live { display: none; } }
+/* The figures run in one after another. The right amount stands there from the start. */
+.roll { display: inline-block; white-space: pre; }
+.roll > i { display: inline-block; }
+html[data-motion="on"] .roll > i { animation: figure var(--flip, 0.55s) var(--out) calc(var(--i) * var(--step, 34ms)) backwards; }
+/* At work the figures are quicker */
+:is(.sums, .dock, .phone-pay) .roll { --flip: 0.3s; --step: 10ms; }
+@keyframes figure { from { opacity: 0; transform: translateY(0.45em); } }
+
+/* ---------- What is chosen slides to its new place ---------- */
+@supports (anchor-scope: --here) {
+  .dash nav, :is(.ground, .over) :is(.tabs, .picks) { position: relative; isolation: isolate; anchor-scope: --here, --over; }
+  .dash nav::before, .dash nav::after, :is(.ground, .over) :is(.tabs, .picks)::before { content: ""; position: absolute; z-index: -1; position-anchor: --here; inset: anchor(top) anchor(right) anchor(bottom) anchor(left); border-radius: 1.75rem; background: var(--color-ink); pointer-events: none; }
+  .dash nav::before { background: var(--color-orange); }
+  .dash nav::after { z-index: -2; position-anchor: --over; background: #ffffff14; }
+  .ground .dark .picks::before { background: var(--color-orange); }
+  html[data-motion="on"] :is(.dash nav, .ground .tabs, .ground .picks, .over .tabs, .over .picks)::before { transition: inset 0.45s var(--out); }
+  html[data-motion="on"] .dash nav::after { transition: inset 0.22s var(--out); }
+  .dash nav :is(a, button):hover { anchor-name: --over; background: none; }
+  .dash nav a[aria-current] { anchor-name: --here; background: none; }
+  .dash nav a[aria-current]:hover { anchor-name: --here, --over; }
+  :is(.ground, .over) .tabs [aria-current], :is(.ground, .over) .picks .pick:is([aria-current="true"], :has([type="radio"]:checked)), .ground .quick-cats .pick[aria-pressed="true"] { anchor-name: --here; background: none; }
+  /* A click is answered at once: what was meant is taken before its page is there */
+  .dash nav:has(.going[data-on]) a[aria-current]:not(:has(.going[data-on])) { anchor-name: none; color: #d9dce6; }
+  .dash nav a:has(.going[data-on]) { anchor-name: --here; background: none; color: #fff; }
+  /* With icons only, the icon of a group stands for its pages, which lie beside it */
+  @media (min-width: 62rem) {
+    html[data-dash="icons"] .dash nav li li a { anchor-name: none !important; }
+    html[data-dash="icons"] .dash nav li[data-pages] > button { anchor-name: --over; color: #fff; }
+    html[data-dash="icons"] .dash nav li[data-here] > button { anchor-name: --here; background: none; }
+    html[data-dash="icons"] .dash nav li[data-here]:is(:hover, [data-pages]) > button { anchor-name: --here, --over; }
+    html[data-dash="icons"] .dash nav:has(.going[data-on]) li[data-here]:not(:has(.going[data-on])) > button { anchor-name: none; color: #d9dce6; }
+    html[data-dash="icons"] .dash nav li:has(li .going[data-on]) > button { anchor-name: --here; color: #fff; }
+  }
+  .ground :is(.tabs, .picks):has(.going[data-on]) > [aria-current]:not(:has(.going[data-on])) { anchor-name: none; background: none; color: inherit; }
+  .ground .picks:has(.going[data-on]) > [aria-current]:not(:has(.going[data-on])) { background: var(--color-mist); }
+  .ground :is(.tabs, .picks) > a:has(.going[data-on]) { anchor-name: --here; background: none; color: #fff; }
+}
+.going { display: none; }
+/* The row too, and the part beside it steps back until the new one is there */
+.ground .sheet tbody tr:has(> td .open > .going[data-on]) { background: #fff4ef; }
+.ground .sheet tbody tr:has(> td .open > .going[data-on]) > td:first-child { box-shadow: inset 0.25rem 0 0 var(--color-orange); }
+.ground .sheet:has(tbody .open > .going[data-on]) tbody tr[aria-selected]:not(:has(.going[data-on])) { background: none; }
+.ground .sheet:has(tbody .open > .going[data-on]) tbody tr[aria-selected]:not(:has(.going[data-on])) > td:first-child { box-shadow: none; }
+.ground .desk > .panel > * { transition: opacity 0.25s; }
+.ground .desk:has(> .fields .sheet .going[data-on]) > .panel > * { opacity: 0.35; transition-delay: 0.12s; }
+.ground :is(.tool, .btn):has(> .going[data-on]) > svg { opacity: 0.35; }
+html[data-motion="on"] :is(.ground :is(.tool, .btn), .dash nav a):has(> .going[data-on]) > svg:first-of-type { animation: waits 0.7s ease-in-out 0.15s infinite alternate; }
+@keyframes waits { to { transform: scale(0.72); opacity: 0.5; } }
+/* What is chosen in the menu keeps its distance from the edge */
+.ground .dash nav { padding-inline: var(--edge, 0.875rem); }
+.ground .dash footer { margin: 0.5rem var(--edge, 0.875rem) var(--edge, 0.875rem); }
+html[data-motion="on"] {
+  .dash nav :is(a, button):hover > svg:first-child { animation: nod 0.55s var(--out); transform-origin: 50% 60%; }
+  .dash nav :is(a, button):hover > svg[data-i="bell"], .dash nav :is(a, button):hover > svg[data-i="hanger"], .dash nav :is(a, button):hover > svg[data-i="gift"] { animation: swing 0.8s ease-out; transform-origin: 50% 10%; }
+  .dash nav :is(a, button):hover > svg[data-i="truck"] { animation: drive 0.7s var(--out); }
+  .dash nav :is(a, button):hover > svg[data-i="scissors"] { animation: snip 0.6s ease-in-out; transform-origin: 85% 50%; }
+  .dash nav :is(a, button):hover > svg[data-i="chart"] { animation: grow-up 0.6s var(--out); transform-origin: 50% 85%; }
+  .dash nav b { animation: hello 0.5s var(--pop) backwards; }
+}
+@media (min-width: 62rem) {
+  html[data-dash="icons"][data-motion="on"] .dash .tip { transition: opacity 0.16s, translate 0.25s var(--out); }
+  html[data-dash="icons"][data-motion="on"] .dash nav [data-pages] > ul { animation: come-beside 0.25s var(--out); }
+}
+@keyframes come-beside { from { opacity: 0; translate: -0.5rem 0; } }
+@keyframes nod { 35% { transform: translateY(-0.1875rem) scale(1.12); } }
+@keyframes swing { 20% { transform: rotate(16deg); } 45% { transform: rotate(-11deg); } 70% { transform: rotate(6deg); } }
+@keyframes drive { 45% { transform: translateX(0.375rem); opacity: 1; } 46% { transform: translateX(0.625rem); opacity: 0; } 47% { transform: translateX(-0.625rem); opacity: 0; } 55% { opacity: 1; } }
+@keyframes snip { 20%, 60% { transform: scaleY(0.62); } 40%, 80% { transform: none; } }
+@keyframes grow-up { from { transform: scaleY(0.2); } }
+
+/* ---------- The sign of the page, beside its heading ---------- */
+.patch { display: grid; flex: none; place-items: center; width: 3.125rem; height: 3.125rem; border-radius: 1.125rem; background: #ffe6dc; color: var(--color-orange); }
+.patch svg { width: 1.5rem; }
+.screen-head:has(> .patch) { column-gap: 0.875rem; }
+.screen-head > .dash-open + :is(.patch, .way-back) { margin-right: 0; }
+.screen-head > .patch + * { margin-right: auto; }
+html[data-motion="on"] .patch { animation: hello 0.5s var(--pop) var(--go, 0ms) backwards; }
+@media (max-width: 49.99rem) {
+  .patch { display: none; }
+  /* Of the way back only the arrow, as large as the button for the menu */
+  .way-back { width: 3rem; height: 3rem; padding: 0; }
+  .way-back > span { display: none; }
+}
+
+/* ---------- A page comes in: the cards rise one after another, and nothing waits for them ---------- */
+/* Its pattern (ui/ghost.tsx) begins at the click. The page takes its place --since later, and goes on in the same movement. */
+.ground .screen { --go: calc(0ms - var(--since, 0ms)); }
+/* The first picture of the pattern shows something already, so that the screen is never empty after a click */
+.ground [aria-busy].screen { --since: 130ms; }
+html[data-motion="on"] .ground .screen {
+  & > :not(.screen-head) { animation: none; }
+  & .screen-head h1 { animation: head-in 0.5s var(--out) var(--go) backwards; }
+  & .screen-head > .tools { animation: page-in 0.5s var(--out) calc(var(--go) + 0.08s) backwards; }
+  & > :is(.tabs, .find, .picks, .line-row, .note, form, p), & .desk > .fields > *, & .stack > :not(.tiles, .cols, .desk), & > .fields > *, & > .sheet { animation: page-in 0.5s var(--out) var(--go) backwards; }
+  & .tile { animation: rise 0.6s var(--out) calc(var(--go) + var(--i, 0) * 45ms) backwards; }
+  & :is(.cols, .jobs) > * { animation: rise 0.65s var(--out) calc(var(--go) + 0.12s) backwards; }
+  & :is(.cols, .jobs) > :nth-child(2) { animation-delay: calc(var(--go) + 0.18s); }
+  & :is(.cols, .jobs) > :nth-child(3) { animation-delay: calc(var(--go) + 0.24s); }
+  & :is(.cols, .jobs) > :nth-child(n + 4) { animation-delay: calc(var(--go) + 0.3s); }
+  & .desk > .panel { animation: from-side 0.6s var(--out) calc(var(--go) + 0.1s) backwards; }
+}
+/* The pattern is filled in: the cards lie there already, only what stands on them comes */
+:where(html[data-motion="on"] .ground .screen[data-soft] :is(.tile, .cols > .card, .desk .card, .panel, .jobs > section, .tabs, .find) > *) { animation: ink-in 0.3s var(--out) backwards; }
+@keyframes ink-in { from { opacity: 0.3; } }
+@keyframes head-in { from { opacity: 0; transform: translateY(0.4em); } }
+@keyframes rise { from { opacity: 0; transform: translateY(1.5rem); } }
+@keyframes from-side { from { opacity: 0; transform: translateX(1.5rem); } }
+/* What lies further down rises when it is reached */
+html[data-motion="on"] .ground .screen [data-later] { opacity: 0; animation: none; }
+.ground .screen [data-came] { --go: 0ms; }
+html[data-motion="on"] .ground .screen [data-came] { animation: rise 0.65s var(--out) calc(var(--i, 0) * 45ms) backwards; }
+@media (max-width: 61.99rem) { @keyframes from-side { from { opacity: 0; transform: translateY(1.5rem); } } }
+@media print { [data-later] { opacity: 1 !important; } }
+
+/* ---------- Lists: a white card with fine lines. The picture of the row under the pointer comes nearer. ---------- */
+.ground .sheet { border: 0; }
+.ground :is(.card, .dark) .sheet { border: 1px solid var(--color-line); }
+.ground .sheet > table > :is(thead, tfoot) > tr > :is(th, td) { background: #fff; }
+@media (min-width: 50rem) { .ground .sheet td.num .named { justify-content: flex-end; text-align: right; } }
+.ground .sheet .art { transition: transform 0.35s var(--out); }
+@media (hover: hover) and (min-width: 50rem) { .ground .sheet > table > tbody > tr:hover .named > .art { transform: scale(1.2); } }
+html[data-motion="on"] .ground .screen:not([aria-busy]) .sheet > table > tbody > tr:not([data-new]) { animation: row-up 0.45s var(--out) backwards; }
+html[data-motion="on"] .ground .screen:not([aria-busy]) .sheet > table > tbody > tr:not([data-new]) {
+  &:nth-child(2) { animation-delay: 25ms; } &:nth-child(3) { animation-delay: 50ms; } &:nth-child(4) { animation-delay: 75ms; } &:nth-child(5) { animation-delay: 100ms; }
+  &:nth-child(6) { animation-delay: 125ms; } &:nth-child(7) { animation-delay: 150ms; } &:nth-child(8) { animation-delay: 175ms; } &:nth-child(9) { animation-delay: 200ms; } &:nth-child(n + 10) { animation-delay: 220ms; }
+}
+@keyframes row-up { from { opacity: 0; translate: 0 0.875rem; } }
+
+/* ---------- Nothing there yet: the sign of the page, and a ring that goes out from it ---------- */
+.ground .empty { border: 0; padding: 4rem 1.5rem 3.5rem; border-radius: var(--corner); background: #fff; box-shadow: var(--shade); }
+.ground .card .empty { padding: 2.5rem 1rem; box-shadow: none; }
+.empty-mark, .drop .face { position: relative; border-radius: 1.5rem; background: var(--tint); }
+.empty-mark { width: 4.75rem; height: 4.75rem; margin-bottom: 0.75rem; }
+.empty-mark svg { position: relative; color: var(--color-orange); }
+.dark .empty-mark { background: var(--color-ink-3); }
+.empty-mark::before, .drop .face::before { content: ""; position: absolute; inset: 0; border-radius: inherit; background: var(--color-orange); opacity: 0; }
+html[data-motion="on"] {
+  & .empty-mark { animation: hello 0.6s var(--pop) backwards; }
+  & :is(.empty-mark, .drop .face)::before { animation: ring 3.6s ease-out 0.8s infinite; }
+}
+@keyframes ring { 0% { opacity: 0.16; transform: none; } 55%, 100% { opacity: 0; transform: scale(1.55); } }
+/* The counter waits for the first piece: the light of the scanner runs over the bars */
+.ground .pos-empty .empty-mark::after { content: ""; position: absolute; left: 0.875rem; right: 0.875rem; top: 50%; height: 0.1875rem; border-radius: 1rem; background: var(--color-orange-deep); }
+html[data-motion="on"] .ground .pos-empty .empty-mark::after { animation: scan-light 1.7s ease-in-out infinite alternate; }
+@keyframes scan-light { from { transform: translateY(-1.25rem); } to { transform: translateY(1.25rem); } }
+
+/* ---------- Clothes on the rail ---------- */
+.ground .piece::before { height: 0.375rem; background: var(--color-ink); }
+@media (min-width: 62rem) { .ground .rail { overflow-x: clip; } }
+html[data-motion="on"] .ground .rail .piece .art { animation: hang-on 1.2s ease-out calc(var(--i, 0) * 50ms + 0.15s) backwards; }
+html[data-motion="on"] .ground .rail .piece:is(:hover, :focus-visible) .art { animation: sway 1.1s var(--out); }
+.ground .rail .piece:nth-child(2) { --i: 1; } .ground .rail .piece:nth-child(3) { --i: 2; } .ground .rail .piece:nth-child(4) { --i: 3; } .ground .rail .piece:nth-child(5) { --i: 4; } .ground .rail .piece:nth-child(6) { --i: 5; } .ground .rail .piece:nth-child(7) { --i: 6; } .ground .rail .piece:nth-child(8) { --i: 7; }
+@keyframes hang-on { 0% { opacity: 0; transform: rotate(6deg); } 30% { opacity: 1; transform: rotate(-4deg); } 58% { transform: rotate(2.5deg); } 82% { transform: rotate(-1deg); } }
+
+/* ---------- Charts ---------- */
+.ground .chart .days { container-type: size; background: linear-gradient(var(--color-line) 1px, #0000 1px) 0 0 / 100% 33.333%; }
+.ground .chart .day { z-index: 1; min-height: 0.1875rem; border-radius: 0.5rem 0.5rem 0.125rem 0.125rem; background: var(--pale); }
+.ground .chart .day.is-now { background: var(--color-orange); }
+/* A column that reaches the top line needs room for its number */
+.chart[data-full] { padding-top: 1.125rem; }
+/* The whole height answers to the pointer, not only the column. As wide as a day has room, so that no day covers its neighbour */
+.ground .chart .day::before { content: ""; position: absolute; z-index: -1; left: 50%; bottom: 0; width: min(100cqw / var(--n, 2), 4.5rem); height: 100cqh; translate: -50% 0; border-radius: 0.75rem 0.75rem 0 0; background: #1b1e290d; opacity: 0; transition: opacity 0.2s; }
+.ground .chart .day:hover { z-index: 2; }
+/* The small label stays inside the card: over the first column it goes to the right, over the last one to the left */
+.ground .chart .day::after { --at: calc(var(--i, 0) / (var(--n, 2) - 1) * 100%); left: var(--at); translate: calc(var(--at) * -1) 0; pointer-events: none; }
+.ground .chart .day:is(:hover, :focus-visible) > b { opacity: 0; }
+.ground .chart .day:hover::before { opacity: 1; }
+.ground .lanes > div { grid-template-rows: auto 0.8125rem; }
+.ground .lanes > div::after { content: ""; grid-area: 2 / 1 / 3 / -1; border-radius: 1rem; background: var(--color-mist); }
+.ground .lanes i { z-index: 1; position: relative; grid-area: 2 / 1 / 3 / -1; min-width: 0.8125rem; height: auto; border-radius: 1rem; background: #b9bfce; }
+.ground .lanes > div:first-child i { background: var(--color-orange); }
+/* Nothing yet: pale, where the figures will stand */
+.ground .lanes-none { flex: 1; gap: 1.125rem; align-content: start; }
+.ground .lanes-none i { grid-area: auto; width: calc(var(--w) * 1%); height: 1.25rem; background: #eceef3; }
+html[data-motion="on"] .ground .lanes-none i { animation-delay: calc(var(--i) * 90ms + 0.3s); }
+.chart-none { position: relative; display: grid; flex: 1; min-height: 16rem; }
+.chart-none > div:first-child { position: absolute; inset: 0.5rem 0 0; display: flex; align-items: flex-end; gap: 0.75rem; border-bottom: 1px solid var(--color-line); }
+.chart-none i { flex: 1; height: calc(var(--h) * 1%); border-radius: 0.625rem 0.625rem 0 0; background: #f1f2f6; transform-origin: bottom; }
+.chart-none i:last-child { background: #ffe6dc; }
+html[data-motion="on"] .chart-none i { animation: day-up 0.8s var(--out) calc(var(--i) * 45ms + 0.15s) backwards, wave 5.6s ease-in-out calc(var(--i) * 0.16s + 1.6s) infinite; }
+@keyframes wave { 0%, 30%, 100% { transform: none; } 15% { transform: scaleY(1.07); } }
+.none-box { position: relative; z-index: 1; display: grid; place-self: center; justify-items: center; gap: 0.625rem; padding: 1.5rem 2.25rem 1.75rem; border-radius: 1.75rem; background: #fff; box-shadow: var(--shade-up); text-align: center; }
+.none-box p { margin: 0; color: var(--color-soft); }
+.none-box .btn { margin-top: 0.5rem; }
+@media (max-width: 49.99rem) {
+  .chart-none { gap: 1.25rem; min-height: 0; }
+  .chart-none > div:first-child { position: relative; inset: auto; height: 9rem; gap: 0.3125rem; }
+  .chart-none i { border-radius: 0.375rem 0.375rem 0 0; }
+  .none-box { padding: 0; box-shadow: none; }
+}
+
+/* ---------- What sold most, or is new ---------- */
+.shop-window { padding: 1.75rem 1.75rem 1.5rem; border-radius: var(--corner); background: #fff; box-shadow: var(--shade); }
+.shop-window .pick { --color-mist: var(--quiet); }
+.shop-window .piece strong { overflow: hidden; margin-top: 0.625rem; text-overflow: ellipsis; white-space: nowrap; }
+@media (max-width: 61.99rem) { .shop-window .rail.best { margin-inline: -1.75rem; padding-inline: 1.75rem; } }
+
+/* ---------- The first steps of a new shop ---------- */
+.first > header { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 0.25rem 1rem; }
+.first .tape { flex: none; }
+html[data-motion="on"] .ground .tape i { transition: transform 0.9s var(--out); animation: measure 1.3s var(--out) 0.35s backwards; }
+@keyframes measure { from { transform: translateX(-100%); } }
+.first li[data-done] .named { opacity: 0.62; }
+.first li[data-done] .dot { background: #fff; color: var(--color-ink); }
+.first li:not([data-done])::after { content: ""; width: 1.125rem; height: 1.125rem; margin-left: auto; background: var(--color-cloud); mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12h14M13 6l6 6-6 6'/%3E%3C/svg%3E") center / contain; transition: transform 0.4s var(--pop), background-color 0.25s; }
+.first li:hover::after { background: var(--color-orange); transform: translateX(0.3125rem); }
+@media (max-width: 74.99rem) { .cols > .first { order: -1; } }
+/* What is done most often, where little else waits */
+.panel.calm:has(.quick-do) { align-content: stretch; grid-template-rows: auto auto 1fr; }
+.quick-do { display: grid; align-self: end; grid-template-columns: 1fr 1fr; gap: 0.625rem; }
+.quick-do a { display: flex; align-items: center; gap: 0.75rem; min-height: 3.5rem; padding: 0.625rem 1rem; border-radius: 1.25rem; background: #ffffff12; color: #fff; font-weight: 500; line-height: 1.2; text-decoration: none; transition: background-color 0.25s; }
+.quick-do svg { flex: none; width: 1.375rem; color: #ff7a55; transition: color 0.25s; }
+.quick-do a:is(:hover, :focus-visible), .quick-do a:is(:hover, :focus-visible) svg { background: var(--color-orange); color: #fff; }
+.all-done { display: grid; flex: 1; place-content: center; justify-items: center; gap: 0.375rem; min-height: 12rem; margin: 0; text-align: center; }
+.all-done .dot { display: grid; place-items: center; width: 4.5rem; height: 4.5rem; margin-bottom: 0.625rem; border-radius: 50%; background: var(--color-ink-3); color: var(--color-orange); }
+.all-done .dot svg { width: 2rem; }
+.all-done strong { font: 500 1.375rem/1.2 var(--font-display); }
+html[data-motion="on"] .all-done .dot path { stroke-dasharray: 40; animation: draw 0.9s var(--out) 0.5s backwards; }
+@keyframes draw { from { stroke-dashoffset: 40; } }
+
+/* ---------- A small window: one more card, laid on top ---------- */
+.over { border-radius: var(--corner); scrollbar-width: none; }
+.over .window { padding: 1.625rem; border-radius: var(--corner); }
+.over .art { background-color: var(--quiet); }
+
+/* ---------- Files are dropped in here ---------- */
+.ground .drop { border-color: #0000; border-radius: var(--corner); background: #fff; box-shadow: var(--shade); transition: border-color 0.25s, background-color 0.25s; }
+.ground .drop:is(:hover, :has(:focus-visible)) { border-color: var(--color-orange); }
+.ground .drop[data-over] { border-color: var(--color-orange); background: #ffe6dc; }
+.ground .drop .face { margin-bottom: 0.625rem; background: var(--tint); color: var(--color-orange); }
+.drop .face svg { position: relative; }
+.drop .btn { margin-top: 0.375rem; }
+/* On white: orange thread, dark needle, and as high as the box was before */
+.drop .sew { --thread: var(--color-orange); --needle: var(--color-ink); --eye: #fff; width: 10.25rem; }
+html[data-motion="on"] .drop .sew .thread { animation: thread-off 4.4s linear infinite; }
+html:not([data-motion="on"]) .drop .sew .thread { display: none; }
+@keyframes thread-off { 0%, 50% { opacity: 1; } 57%, 100% { opacity: 0; } }
+.ground .match:first-child { background: #fff; }
+html[data-motion="on"] .ground .drop:is(:hover, [data-over]) .face svg { animation: nod 0.55s var(--out); }
+
+.ground :is(input, textarea)::placeholder { color: #686e80; }
+.ground .dark :is(input, textarea)::placeholder { color: #a9afbf; }
+:is(.ground, .over) .btn:not(.btn-line) .key { background: #1b1e2938; }
+.ground .label em { color: #b82e0e; }
+.ground .dark .label em, .ground .dark .label:focus-within > span { color: #ff8a66; }
+@media (max-width: 49.99rem) { .ground .tabs :not([aria-current]) > b { color: #b82e0e; } }
+
+
+/* ---------- Things to do, news ---------- */
+.ground :is(.todo, .feed) .dot { transition: background-color 0.3s, color 0.3s; }
+.ground :is(.todo, .feed) .named { transition: translate 0.35s var(--out); }
+@media (hover: hover) {
+  .ground .todo li:hover .dot { background: var(--color-orange); color: #fff; }
+  .ground :is(.todo, .feed) li:hover .named { translate: 0.25rem 0; }
+}
+
+/* ---------- The counter: a piece drops into the bill, and lights up for a moment ---------- */
+.ground .bill-tab:not([aria-current], .from-phone) { background: #fff; }
+.ground .bill-tab { transition: translate 0.3s var(--out), box-shadow 0.3s; }
+@media (hover: hover) { .ground .bill-tab:not([aria-current]):hover { translate: 0 -0.125rem; box-shadow: 0 0.625rem 0.75rem -0.5rem #1b1e2947; } }
+html[data-motion="on"] .bill-tab.from-phone { animation: hello 0.5s var(--pop) backwards; }
+html[data-motion="on"] .ground .screen.pos:not([aria-busy]) .sheet > table > tbody > tr:not([data-new]) { animation: dropped 0.5s var(--out); animation-delay: 0s; }
+html[data-motion="on"] .ground .pos .p-lines > li { animation: dropped 0.45s var(--out); }
+html[data-motion="on"] .ground .pos .sheet > table > tbody > tr .art, html[data-motion="on"] .ground .pos .p-lines .art { animation: hello 0.45s var(--pop) backwards; }
+@keyframes dropped { 0% { translate: 0 -0.875rem; background-color: #ffd6c4; } 60% { background-color: #ffe9df; } }
+.ground .rail.quick .piece { transition: translate 0.35s var(--pop); }
+.ground .rail.quick .piece:active .art { transform: translateY(0.375rem) scale(0.94); transition: transform 0.08s; }
+.ground .rail.quick .piece .art { transition: transform 0.45s var(--pop); }
+.ground .rail.quick .piece small { display: inline-block; margin-top: 0.1875rem; padding: 0.0625rem 0.625rem; border-radius: 1rem; background: #fff; color: var(--color-ink); font-weight: 600; box-shadow: 0 0 0 1px #1b1e290f; transition: background-color 0.25s, color 0.25s; }
+.ground .rail.quick .piece:is(:hover, :focus-visible) small { background: var(--color-orange); color: #fff; }
+/* Ready to scan: a light runs over the bars of the field */
+.ground .pos .field:focus-within > :first-child { position: relative; overflow: hidden; }
+html[data-motion="on"] .ground .btn-wide:not([data-busy], :disabled):hover svg { animation: nod 0.55s var(--out); }
+
+/* ---------- Boards with small cards: the work of the tailor ---------- */
+.ground .jobs > section { border-radius: var(--corner); }
+.ground .jobs > section:not(.ready) { background: #e4e7ee; }
+.ground .jobs .job { box-shadow: 0 1px 2px rgb(27 30 41 / 0.08); transition: translate 0.35s var(--out), box-shadow 0.35s; }
+@media (hover: hover) and (min-width: 50rem) { .ground .jobs .job:hover { translate: 0 -0.125rem; box-shadow: 0 0.875rem 1.25rem -0.75rem rgb(27 30 41 / 0.35); } }
+.ground .job[data-alone] { box-shadow: 0 0 0 3px var(--color-orange); }
+
+/* ---------- Waiting: the same cards, before anything stands on them (ui/ghost.tsx) ---------- */
+.ground [aria-busy] {
+  & .wait { background: var(--quiet); }
+  & .wait::after { animation-delay: calc(0.2s + var(--i, 0) * 90ms); }
+  & :is(.screen-head, .ghost-picks, .stack, .fields) > .wait, & :is(.ghost-picks, .tools) .wait { background: #fff; }
+  & .hot-tile .wait { background: #ffffff40; }
+  & .hot-tile .wait::after { background: linear-gradient(90deg, #fff0, #ffffff8c 45%, #fff0 90%); }
+  & .ghost-panel .wait { background: var(--color-ink-3); }
+  & .ghost-tile { min-height: 8.1875rem; }
+  & .ghost-tile:has(> :nth-child(3)) { min-height: 9.6875rem; }
+  & .tiles-lead > .ghost-tile { min-height: 12rem; }
+  & .ghost-name { display: flex; flex-direction: row-reverse; align-items: center; justify-content: space-between; gap: 0.625rem; min-height: 2.875rem; margin-bottom: 0.625rem; }
+  & .ghost-name > :first-child { flex: none; background: var(--tint); }
+  & .tiles-lead .ghost-name { flex-direction: column; align-items: flex-start; gap: 1.25rem; }
+  & .tiles-lead > .hot-tile .ghost-name { flex-direction: row; justify-content: flex-start; align-items: center; gap: 0.75rem; }
+  & .hot-tile .ghost-name > :first-child { background: #fff; }
+  & .ghost-tile > :nth-child(3) { margin-top: 0.625rem; }
+  & .ghost-card { display: grid; align-content: start; gap: 1.375rem; }
+  & .ghost-card > :first-child { margin-bottom: 0.5rem; }
+  & .ghost-panel { gap: 1.5rem; }
+  & .ghost-job { display: grid; gap: 0.875rem; min-height: 10rem; align-content: start; }
+  & .ready > .wait { background: #ffffff40; }
+  & .ghost-tabs > span { display: grid; place-items: center; min-height: 2.875rem; }
+  & .ghost-find { display: flex; align-items: center; min-height: 4rem; padding-inline: 1.5rem; }
+  & .ghost-empty { min-height: 21.375rem; }
+  & .drop { min-height: 18.875rem; }
+  & .ghost-box { height: 3.25rem; margin-top: 0.75rem; border: 2px solid var(--color-line); border-radius: 1.125rem; background: #fff; }
+  & .ghost-up:has(> .tiles:last-child) { margin-bottom: 1.25rem; }
+  & .ghost-chart { grid-template-rows: auto 1fr; align-content: stretch; }
+  & .ghost-chart > div:last-child { display: flex; align-items: flex-end; gap: 0.75rem; border-bottom: 1px solid var(--color-line); }
+  & .ghost-chart > div:last-child > .wait { flex: 1; min-width: 0; border-radius: 0.5rem 0.5rem 0 0; }
+  & .ghost-picks { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+  & .ghost-rail { min-height: 13rem; margin-top: 1.25rem; }
+  & .fields > .ghost-form:first-child { min-height: 6.375rem; }
+}
+.ground .ghost-sheet > div { padding: 0.625rem 1.25rem; grid-template-columns: 2.25rem 1.6fr 1fr 6rem; }
+
+/* ---------- Phone: each row is a card, and lies on the ground like one ---------- */
+@media (max-width: 49.99rem) {
+  .ground .tile, .ground .tiles-lead > .tile:not(.hot-tile) { padding: 1.125rem 1.25rem; }
+  .ground .tiles:not(.tiles-lead) > .tile dt { flex-direction: column; align-items: flex-start; justify-content: flex-start; gap: 0.5rem; }
+  .tile-icon { width: 2rem; height: 2rem; border-radius: 0.75rem; }
+  .tile-icon svg { width: 1.125rem; }
+  .ground .tiles-lead dt { gap: 0.75rem; }
+  .tiles-lead .tile-icon { width: 2.5rem; height: 2.5rem; border-radius: 0.875rem; }
+  .tiles-lead .tile-icon svg { width: 1.375rem; }
+  .week { right: 1.25rem; top: 1.3125rem; }
+  .ground .tiles:not(.tiles-lead) > .ghost-tile .ghost-name { flex-direction: column; align-items: flex-start; justify-content: flex-start; min-height: 2rem; }
+  .ground .tiles:not(.tiles-lead) > :last-child:nth-child(odd) .ghost-name { flex-direction: row-reverse; align-items: center; justify-content: space-between; }
+  .ground .ghost-name > :first-child { width: 2rem !important; height: 2rem !important; }
+  .ground .tiles-lead .ghost-name > :first-child { width: 2.5rem !important; height: 2.5rem !important; }
+  .ground [aria-busy] .ghost-tabs > span { min-height: 2.5rem; }
+  .ground [aria-busy] .fields > .ghost-form:first-child { min-height: 26rem; align-content: space-between; }
+  .ground .ghost-sheet { display: grid; gap: 0.75rem; overflow: visible; background: none; box-shadow: none; }
+  .ground .ghost-sheet > div { grid-template-columns: 2.25rem 1.6fr 1fr; padding: 1.25rem; border: 0; border-radius: 1.75rem; background: #fff; box-shadow: var(--shade); }
+  .ground .ghost-sheet > div > :last-child { grid-column: 1 / -1; width: 100%; }
+  /* No hole beside the last figure */
+  .ground .tiles:not(.tiles-lead) > :last-child:nth-child(odd) { grid-column: 1 / -1; }
+  .ground .tiles:not(.tiles-lead) > :last-child:nth-child(odd) dt { flex-direction: row-reverse; align-items: center; justify-content: space-between; min-height: 2rem; }
+  .ground .sheet:has(> table [data-title]) { background: none; box-shadow: none; }
+  .ground .sheet > table:has([data-title]) > :is(tbody, tfoot) > tr:not(.inside) { border-color: #0000; box-shadow: var(--shade); }
+  .ground .sheet > table:has([data-title]) > tfoot > tr { background: #fff !important; }
+  .ground .card .sheet > table:has([data-title]) > :is(tbody, tfoot) > tr:not(.inside) { border-color: var(--color-line); box-shadow: none; }
+  .ground .sheet > table:has([data-title]) > tbody > tr:not(.inside):active { scale: 0.985; }
+  .ground .pos .screen-head { gap: 0.75rem; }
+  .ground .p-lines { overflow: hidden; border-radius: 1.75rem; background: #fff; box-shadow: var(--shade); }
+  .ground .p-lines > li { padding: 1rem 1.125rem; }
+  .ground .p-lines .step { background: var(--quiet); }
+  .ground .p-lines .step .tool { background: #fff; }
+  .ground .p-lines .art { background-color: var(--quiet); }
+  .ground .cart-side .buyer, .ground .just { border-color: #0000; background: #fff; box-shadow: var(--shade); }
+  /* What is brought into view stops above the bar at the bottom, not behind it */
+  html:has(.dock) { scroll-padding-bottom: 10.5rem; }
+  .ground .dock { box-shadow: 0 -0.75rem 1.5rem -0.75rem rgb(13 15 22 / 0.35); }
+}
+
+/* ---------- Without the menu: sign-in, first start, the screen for the customer, the bill on a customer's phone ---------- */
+.login .disc::after { display: none; }
+.login .badge { overflow: visible; background: #fff; box-shadow: 0 0 0 0.3125rem #fff, 0 1rem 1.25rem -0.5rem rgb(27 30 41 / 0.4); }
+html[data-motion="on"] .login .badge .art { animation: bob 4.6s ease-in-out infinite alternate; }
+html[data-motion="on"] .login .badge:nth-of-type(even) .art { animation-delay: -2.7s; }
+@keyframes bob { from { transform: rotate(-5deg); } to { transform: rotate(5deg); } }
+.login-top .who { background: #fff; box-shadow: var(--shade); }
+.login .hello { background: #fff; }
+.setup-form { gap: var(--apart); }
+html[data-motion="on"] .setup-side { animation: from-side 0.7s var(--out) backwards; }
+html[data-motion="on"] .setup-form > * { animation: rise 0.65s var(--out) 0.12s backwards; }
+html[data-motion="on"] .setup-form > :nth-child(n + 2) { animation-delay: 0.2s; }
+/* The customer looks on while the pieces come into the bill */
+.customer section > ul:not(:empty) { padding: 0.5rem 1.75rem; border-radius: 2.25rem; background: #fff; box-shadow: var(--shade); }
+.customer li:first-child { border: 0; }
+.customer li .art { background-color: var(--quiet); }
+html[data-motion="on"] .customer li { animation: dropped 0.6s var(--out) backwards; }
+html[data-motion="on"] .customer li .art { animation: hello 0.5s var(--pop) backwards; }
+@media screen {
+  .on-screen .pp-roll { position: relative; box-shadow: 0 1.75rem 1.75rem -1.5rem #1b1e2959; }
+  .on-screen .pp-roll::after { content: ""; position: absolute; left: 0; right: 0; top: calc(100% - 1px); height: 0.4375rem; background: conic-gradient(from 135deg at 50% 0, #0000, #fff 1deg 89deg, #0000 90deg) 50% 0 / 0.875rem 100%; }
+  .slip { width: min(26rem, 100%); }
+  .slip .slot { display: block; width: min(92mm, 100%); margin-top: 0; }
+  .slip .clip { margin-top: -0.4375rem; padding-bottom: 2.5rem; }
+  html[data-motion="on"] .slip .pp-roll { animation: slip 1.6s var(--out) 0.15s backwards; }
+  html[data-motion="on"] .their-bill > header { animation: head-in 0.6s var(--out) backwards; }
+  html[data-motion="on"] .their-bill > :is(.card, .pp-sheet) { animation: rise 0.7s var(--out) 0.15s backwards; }
+}
+/* On paper there is no ground */
+@media print {
+  .clip { overflow: visible; }
+  body:has(> .ground) { background: none; }
+}

@@ -1,0 +1,212 @@
+/* Paper: bills, tags, slips. Black on white. */
+:is(.pp-roll, .pp-sheet) { background: #fff; color: #000; font-family: var(--font-body); text-align: left; }
+:is(.pp-roll, .pp-sheet) h2 { font: 600 1.6em/1.2 var(--font-display); color: #000; }
+:is(.pp-roll, .pp-sheet) p { color: #000; max-width: none; }
+.pp-roll { width: 72mm; margin: 0 auto; padding: 3mm 2mm 6mm; font-size: 9.5pt; line-height: 1.35; text-align: center; }
+.pp-58 { width: 50mm; padding-inline: 1mm; font-size: 8pt; }
+.pp-logo { display: block; max-width: 22mm; max-height: 18mm; margin: 0 auto 1.5mm; object-fit: contain; }
+.pp-row { display: flex; justify-content: space-between; gap: 2mm; text-align: left; font-variant-numeric: tabular-nums; }
+.pp-row > :last-child { flex: none; text-align: right; }
+.pp-row > :first-child { min-width: 0; overflow-wrap: anywhere; }
+.pp-row small { display: block; font-size: 0.88em; line-height: 1.3; }
+.pp-top { margin-top: 2mm; }
+.pp-lines { display: grid; gap: 1.25mm; margin: 2mm 0; padding: 2mm 0; border-block: 0.4mm dashed #000; }
+.pp-total { margin-top: 1.5mm; padding: 1.5mm 0; border-top: 0.4mm dashed #000; font: 600 1.55em/1.1 var(--font-display); }
+/* No discount and no round-off between the pieces and the total: one line is enough */
+.pp-lines + .pp-total { margin-top: 0; padding-top: 0; border-top: 0; }
+.pp-strong { font-weight: 700; }
+.pp-roll p.pp-strong { margin-top: 1.5mm; }
+.pp-copy { font-weight: 700; }
+.pp-small { margin-top: 1.5mm; font-size: 0.85em; }
+.pp-qr { display: block; width: 26mm; margin: 3mm auto 1mm; }
+.pp-sheet { display: flex; flex-direction: column; font-size: 10pt; line-height: 1.45; }
+.pp-A5 { font-size: 8.5pt; }
+.pp-sheet header { display: flex; justify-content: space-between; gap: 8mm; padding-bottom: 5mm; border-bottom: 0.5mm solid #000; }
+.pp-shop { display: flex; align-items: center; gap: 4mm; }
+.pp-sheet .pp-logo { margin: 0; }
+.pp-end { text-align: right; white-space: nowrap; }
+.pp-end b { font: 500 1.4em/1.3 var(--font-display); }
+.pp-to { margin: 4mm 0; }
+.pp-to:has(> div) { display: flex; justify-content: space-between; gap: 8mm; }
+.pp-to > div { max-width: 90mm; }
+.pp-to span { display: block; color: #444; }
+.pp-to strong { font-weight: 600; font-size: 1.2em; }
+.pp-sheet table { width: 100%; }
+.pp-sheet :is(th, td) { padding: 1.8mm 1.4mm; border-bottom: 0.25mm solid #999; text-align: left; vertical-align: top; }
+.pp-sheet th { font-weight: 600; }
+.pp-sheet :is(th, td).num { text-align: right; }
+.pp-sheet td small { display: block; color: #444; font-size: 0.88em; }
+.pp-sheet thead { display: table-header-group; }
+.pp-sheet tr, .pp-foot, .pp-sheet footer { break-inside: avoid; }
+.pp-foot { display: flex; justify-content: space-between; gap: 8mm; margin-top: 5mm; }
+.pp-pay { display: flex; align-items: center; gap: 4mm; max-width: 95mm; }
+.pp-pay img { flex: none; width: 25mm; }
+.pp-sheet dl { min-width: 60mm; }
+.pp-sheet dl > div { display: flex; justify-content: space-between; gap: 6mm; padding: 0.8mm 0; font-variant-numeric: tabular-nums; }
+.pp-sheet dl .pp-total { padding-top: 2.5mm; border-top: 0.5mm solid #000; }
+.pp-bank { margin-top: 5mm; }
+.pp-sheet footer { display: flex; align-items: flex-end; justify-content: space-between; gap: 8mm; margin-top: 14mm; }
+.pp-sheet footer p:first-child { max-width: 90mm; }
+.pp-got { width: 34mm; margin: 11mm auto 0; padding-top: 1mm; border-top: 0.25mm solid #000; }
+.pp-A5 .pp-sign { min-width: 36mm; }
+.pp-sign { min-width: 50mm; padding-top: 1.5mm; border-top: 0.25mm solid #000; text-align: center; }
+.pp-lines + .pp-lines { border-top: 0; }
+.pp-parts { display: grid; grid-template-columns: repeat(auto-fit, minmax(70mm, 1fr)); gap: 7mm 10mm; margin-top: 6mm; }
+.pp-A5 .pp-parts { grid-template-columns: 1fr 1fr; gap: 4mm 6mm; }
+.pp-parts dl { min-width: 0; break-inside: avoid; }
+.pp-parts .pp-name { padding-bottom: 1mm; margin-bottom: 1mm; border-bottom: 0.25mm solid #000; font-weight: 600; }
+.pp-parts .pp-strong { font-weight: 600; }
+.pp-parts + .pp-pay { display: block; margin-top: 6mm; }
+.pp-signs { gap: 6mm; margin-top: 14mm; }
+.pp-signs > :is(span, :last-child, :first-child) { flex: 1; padding-top: 1mm; border-top: 0.25mm solid #000; text-align: center; }
+/* On the screen */
+@media screen {
+  .on-screen { display: grid; justify-items: center; gap: 1.25rem; min-height: 100dvh; padding: 1.5rem 1rem 3rem; background: var(--color-mist); align-content: start; }
+  .on-screen .pp-sheet { width: min(210mm, 100%); min-height: 260mm; padding: 12mm; overflow-x: auto; box-shadow: 0 1.5rem 2.5rem -1.75rem #0d0f1659; }
+  .on-screen .pp-A5 { width: min(148mm, 100%); min-height: 190mm; padding: 9mm; }
+  .on-screen .pp-roll { padding: 7mm 7mm 10mm; width: 82mm; max-width: 100%; }
+  .on-screen .pp-58 { width: 62mm; }
+  .panel :is(.pp-roll, .pp-sheet) { justify-self: center; }
+  .panel .pp-roll { width: min(23rem, 100%); padding: 2rem 1.5rem 2.5rem; font-size: 1.0625rem; }
+  .panel .pp-58 { width: min(18rem, 100%); font-size: 0.95rem; }
+  .panel .pp-sheet { width: 100%; padding: 1.5rem; border-radius: 0.75rem; font-size: 0.72rem; }
+  .panel .pp-sheet :is(.pp-pay img) { width: 3.5rem; }
+  .panel .pp-sheet dl { min-width: 9rem; }
+  .panel .pp-sheet footer { margin-top: 2rem; }
+  .panel .pp-sign { min-width: 7rem; }
+  .panel .pp-A5 { width: 82%; }
+}
+@media screen and (max-width: 49.99rem) {
+  .on-screen .pp-sheet { padding: 1.25rem; font-size: 0.875rem; min-height: 0; }
+  .on-screen .pp-sheet header, .on-screen .pp-foot, .on-screen .pp-sheet footer { flex-direction: column; gap: 1rem; }
+  .on-screen .pp-end { text-align: left; }
+}
+/* ---------- The wholesale invoice: one table that fills an A4 page. The margin belongs to the paper, not to the print window. ---------- */
+.pp-inv { --cut: 0.3mm solid #1b1e29; --fill: #eceef3; display: flex; flex-direction: column; width: 210mm; max-width: 100%; height: 296mm; padding: 10mm 10mm 9mm; background: #fff; color: #000; font: 10pt/1.4 var(--font-body); font-variant-numeric: tabular-nums; text-align: left; print-color-adjust: exact; -webkit-print-color-adjust: exact; }
+.pp-inv + .pp-inv { break-before: page; }
+.pp-inv :is(p, h2) { max-width: none; margin: 0; color: #000; }
+.pp-inv :is(p, td, h2, strong) { overflow-wrap: anywhere; }
+.pp-inv table { width: 100%; border-collapse: collapse; }
+.pi-box { flex: 1; display: flex; flex-direction: column; min-width: 0; border: var(--cut); }
+.pi-box > * + * { border-top: var(--cut); }
+.pi-lab { color: #444; font-size: 9pt; }
+/* A table that is as high as its place, whatever stands beside it */
+.pi-fill { display: grid; grid-template-columns: minmax(0, 1fr); }
+.pi-fill > table { height: 100%; }
+.pi-top { display: flex; align-items: center; justify-content: space-between; gap: 8mm; padding: 4.5mm 4mm; }
+.pi-shop { display: flex; align-items: center; gap: 4mm; }
+.pi-shop img { flex: none; max-width: 26mm; max-height: 18mm; object-fit: contain; }
+.pi-shop h2 { font: 600 20pt/1.15 var(--font-display); letter-spacing: 0; }
+.pi-shop p { margin-top: 1mm; max-width: 100mm; }
+.pi-what { flex: none; display: grid; gap: 1mm; text-align: right; }
+.pi-what b { font: 600 17pt/1 var(--font-display); letter-spacing: 0.06em; }
+.pi-who { display: grid; grid-template-columns: minmax(0, 1fr) 82mm; }
+.pi-end { display: grid; grid-template-columns: minmax(0, 1fr) 76mm; }
+.pi-sign { display: grid; grid-auto-flow: column; grid-auto-columns: 58mm; grid-template-columns: minmax(0, 1fr); min-height: 30mm; }
+:is(.pi-who, .pi-end, .pi-sign) > * + * { border-left: var(--cut); }
+.pi-to { padding: 3mm 4mm; }
+.pi-to strong { display: block; font: 600 13pt/1.3 var(--font-display); }
+.pi-to p + p { margin-top: 1.5mm; }
+.pi-facts td { padding: 1.5mm 3mm; vertical-align: middle; }
+.pi-facts td:first-child { width: 30mm; color: #444; border-right: var(--cut); }
+.pi-facts td:last-child { font-weight: 600; }
+:is(.pi-facts, .pi-sums) tr + tr td { border-top: var(--cut); }
+.pi-goods { flex: 1; }
+.pi-goods > table { table-layout: fixed; }
+.pi-goods th { padding: 1.6mm 1.5mm; background: var(--fill); font-weight: 600; line-height: 1.2; text-align: left; vertical-align: middle; }
+.pi-goods td { padding: 2.2mm 1.5mm; vertical-align: top; }
+.is-tight .pi-row td { padding-block: 1.1mm; }
+.pi-goods :is(th, td) { border-left: var(--cut); }
+.pi-goods tr > :first-child:not(.pi-size) { border-left: 0; }
+.pi-goods thead :is(tr:last-child th, th[rowspan="2"]) { border-bottom: var(--cut); }
+.pi-goods thead .pi-size { border-top: var(--cut); }
+.pi-goods :is(.pi-mid, .pi-size) { text-align: center; }
+.pi-goods :is(.pi-mid, .pi-size) { padding-inline: 0; }
+.pi-goods .pi-num { text-align: right; }
+.pi-row, .pi-sum { height: 1px; }
+.pi-row + .pi-row td { border-top: 0.2mm solid #b4b8c4; }
+.pi-row small { display: block; color: #444; font-size: 8.8pt; }
+.pi-goods .pi-rest td { padding: 0; }
+.pi-goods .pi-sum td { padding-block: 2mm; border-top: var(--cut); background: var(--fill); font-weight: 700; }
+.pi-words { display: flex; flex-direction: column; }
+.pi-words > div { padding: 3mm 4mm; }
+.pi-words > div + div { border-top: var(--cut); }
+.pi-words > :last-child { flex: 1; }
+.pi-words strong { display: block; font-size: 11pt; line-height: 1.35; }
+.pi-words p { white-space: pre-line; }
+.pi-words p + p { margin-top: 1.5mm; }
+.pi-sums td { padding: 1.9mm 3mm; vertical-align: middle; }
+.pi-sums td:last-child { width: 36mm; border-left: var(--cut); text-align: right; }
+.pi-sums .pi-total td { padding-block: 2.4mm; background: var(--fill); font: 600 13.5pt/1.2 var(--font-display); }
+.pi-sums .pi-due td { font-weight: 700; }
+.pi-sign > div { display: flex; flex-direction: column; justify-content: space-between; padding: 3mm 4mm; text-align: center; }
+.pi-sign .pi-qr { flex-direction: row; align-items: center; justify-content: flex-start; gap: 4mm; text-align: left; }
+.pi-qr img { flex: none; width: 23mm; height: 23mm; }
+@media screen {
+  .on-screen .pp-inv { box-shadow: 0 1.5rem 2.5rem -1.75rem #0d0f1659; }
+}
+/* On a phone the parts stand below each other, and only the goods are moved sideways */
+@media screen and (max-width: 49.99rem) {
+  .on-screen:has(.pp-inv) { grid-template-columns: minmax(0, 1fr); }
+  .pp-inv { width: 100%; height: auto; padding: 0.75rem; }
+  .pi-top { flex-wrap: wrap; gap: 1rem; }
+  .pi-what { text-align: left; }
+  :is(.pi-who, .pi-end, .pi-sign) { grid-template-columns: minmax(0, 1fr); grid-auto-flow: row; }
+  :is(.pi-who, .pi-end, .pi-sign) > * + * { border-left: 0; border-top: var(--cut); }
+  .pi-sign > div { min-height: 26mm; }
+  .pi-goods { overflow-x: auto; }
+  .pi-goods > table { width: 188mm; height: auto; }
+}
+/* The page of the customer's link: only the invoice comes on the paper */
+@media print {
+  .their-bill:has(.pp-inv) > :not(.pp-inv) { display: none !important; }
+}
+/* Price tags */
+.pp-tag { position: relative; display: flex; flex-direction: column; justify-content: space-between; box-sizing: border-box; overflow: hidden; padding: 2mm 2.5mm; background: #fff; color: #000; font: 7.5pt/1.2 var(--font-body); break-inside: avoid; }
+.pp-tag b { font-weight: 600; font-size: 1.15em; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+.pp-tag img { display: block; width: 100%; flex: 1; min-height: 5mm; max-height: 13mm; margin: 1mm 0 0.5mm; }
+.pp-tag > div { display: flex; align-items: flex-end; justify-content: space-between; gap: 2mm; }
+.pp-tag > div > span { display: grid; text-align: right; }
+.pp-tag strong { font: 600 1.7em/1.05 var(--font-display); }
+.pp-tag .pp-big { font-size: 2.9em; }
+.pp-tag s { text-decoration: none; }
+.pp-tag-no { text-align: center; letter-spacing: 0.08em; font-size: 0.92em; }
+.pp-tag-shop { font-weight: 600; text-align: center; }
+.pp-hang { padding-top: 10mm; }
+.pp-hang > i { position: absolute; left: 50%; top: 3mm; width: 4mm; height: 4mm; margin-left: -2mm; border-radius: 50%; box-shadow: inset 0 0 0 0.2mm #999; }
+.pp-low { font-size: 6pt; padding: 1mm 1.5mm; }
+.pp-low b { -webkit-line-clamp: 1; }
+.pp-low .pp-big { font-size: 2.2em; }
+.pp-low img { max-height: 7mm; margin: 0.4mm 0 0.2mm; }
+.tag-roll .pp-tag { break-after: page; }
+.tag-sheet { display: flex; flex-wrap: wrap; gap: 1mm; }
+.tag-sheet .pp-tag { outline: 0.1mm dashed #aaa; }
+.tag-show { padding: 1.5rem; border-radius: 2rem; background: var(--color-mist); }
+.tag-show > div:last-child { display: flex; flex-wrap: wrap; gap: 1rem; }
+.tag-show .pp-tag { border-radius: 2.5mm; box-shadow: 0 1.25rem 2rem -1.5rem #0d0f1659; }
+.tag-show .pp-hang { border-radius: 5mm 5mm 2mm 2mm; }
+.print-frame { position: fixed; left: -200rem; top: 0; width: 60rem; height: 70rem; border: 0; opacity: 0; pointer-events: none; }
+/* Camera of the phone */
+.cam { position: relative; height: 23rem; border-radius: 2.125rem; overflow: hidden; background: #0d0f16; color: #fff; }
+.cam video { width: 100%; height: 100%; object-fit: cover; }
+.cam .frame { position: absolute; inset: 5.5rem 3rem; }
+.cam .frame::before { content: ""; position: absolute; inset: 0; border: 0.25rem solid #fff; border-radius: 1.5rem; mask: conic-gradient(#000 0 0) 0 0/2.5rem 2.5rem no-repeat, conic-gradient(#000 0 0) 100% 0/2.5rem 2.5rem no-repeat, conic-gradient(#000 0 0) 0 100%/2.5rem 2.5rem no-repeat, conic-gradient(#000 0 0) 100% 100%/2.5rem 2.5rem no-repeat; }
+.cam .laser { position: absolute; left: 1rem; right: 1rem; top: 50%; height: 0.1875rem; border-radius: 1rem; background: var(--color-orange); }
+html[data-motion="on"] .cam .laser { animation: laser 1.6s ease-in-out infinite alternate; }
+@keyframes laser { from { transform: translateY(-4.5rem); } to { transform: translateY(4.5rem); } }
+.cam .hint { position: absolute; left: 0; right: 0; bottom: 0; padding: 2.5rem 1rem 1.25rem; background: linear-gradient(#0d0f1600, #0d0f16cc 60%); text-align: center; color: #fff; font-weight: 500; }
+.cam-why { position: absolute; inset: 0; display: grid; place-items: center; padding: 3rem; text-align: center; color: #fff; }
+.cam-close { position: absolute; right: 1rem; top: 1rem; color: var(--color-ink); }
+/* Alteration slips: one with each piece, one for the customer. The dashed line is where to cut. */
+.pp-job { display: grid; gap: 1.25mm; }
+.pp-job img { width: 46mm; height: 11mm; margin: 0 auto 1mm; }
+.pp-58 .pp-job img { width: 40mm; }
+.pp-slips .pp-work { padding: 1.5mm 0; font: 600 1.45em/1.2 var(--font-display); }
+.pp-roll .pp-job + .pp-job { margin-top: 6mm; padding-top: 6mm; border-top: 0.4mm dashed #000; }
+.pp-job:not(.pp-own) .pp-row > :first-child { flex: none; }
+.pp-job:not(.pp-own) .pp-row > :last-child { flex: 0 1 auto; }
+.pp-own .pp-row > :last-child { max-width: 45%; }
+.pp-sheet.pp-slips { display: grid; grid-template-columns: 1fr 1fr; gap: 6mm; align-content: start; }
+.pp-sheet .pp-job { padding: 5mm; border: 0.4mm dashed #000; text-align: center; break-inside: avoid; }
+.pp-sheet .pp-own { grid-column: 1 / -1; }
+.pp-sheet .pp-own img { margin: 1mm auto; }

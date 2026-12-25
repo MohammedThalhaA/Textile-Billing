@@ -1,0 +1,1 @@
+{ "note": "Only for the test database. Never use these for a real shop.", "owner": { "username": "testowner", "password": "test-only-pass-1", "pin": "4826" }, "manager": { "username": "testmanager", "password": "test-only-pass-2", "pin": "5937" }, "cashier": { "pin": "6148" }, "accountant": { "username": "testaccount", "password": "test-only-pass-3" } }
